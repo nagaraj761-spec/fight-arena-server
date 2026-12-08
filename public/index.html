@@ -123,12 +123,32 @@ socket.on("room-created",data=>{player=1;status.textContent="ROOM CODE: "+data.c
 socket.on("room-joined",data=>{player=2;status.textContent="JOINED ROOM: "+data.code;});
 socket.on("room-error",data=>{status.textContent=data.message;});
 socket.on("opponent-left",()=>{status.textContent="OPPONENT LEFT THE GAME";});
+
+
 socket.on("state",data=>{
- state=data;
- document.getElementById("health").textContent="PLAYER 1: "+data.p1.hp+" HP | PLAYER 2: "+data.p2.hp+" HP";
- if(fighter1)fighter1.model.position.x=data.p1.x;
- if(fighter2)fighter2.model.position.x=data.p2.x;
+  const oldP1X = fighter1 ? fighter1.model.position.x : null;
+  const oldP2X = fighter2 ? fighter2.model.position.x : null;
+
+  state=data;
+
+  document.getElementById("health").textContent=
+    "PLAYER 1: "+data.p1.hp+" HP | PLAYER 2: "+data.p2.hp+" HP";
+
+  if(fighter1) fighter1.model.position.x=data.p1.x;
+  if(fighter2) fighter2.model.position.x=data.p2.x;
+
+  if(fighter1 && oldP1X!==null &&
+     Math.abs(data.p1.x-oldP1X)>0.001){
+    playAnimation(fighter1,"jog",550);
+  }
+
+  if(fighter2 && oldP2X!==null &&
+     Math.abs(data.p2.x-oldP2X)>0.001){
+    playAnimation(fighter2,"jog",550);
+  }
 });
+
+
 function move(amount){
  if(!state||!player)return;
  const p=player===1?state.p1:state.p2;
