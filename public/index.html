@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIGHT ARENA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:white;font-family:Arial}
+header{text-align:center;padding:12px;color:#00e5ff;font-size:25px;font-weight:bold}
+#menu{text-align:center;padding:12px}
+input,button{padding:13px;margin:5px;border:0;border-radius:8px}
+button{background:#00aaff;color:white;font-weight:bold}
+#status{padding:10px;text-align:center;color:#00ff99}
+#game{width:100%;height:55vh;display:block}
+#controls{display:flex;justify-content:space-around;padding:12px}
+.control{font-size:23px;min-width:65px;min-height:60px}
+#health{text-align:center;color:#00ff99}
+</style>
+</head>
+<body>
+<header>⚔ FIGHT ARENA ⚔</header>
+
+<div id="menu">
+<button onclick="createRoom()">CREATE ROOM</button>
+<br>
+<input id="roomCode" placeholder="ENTER ROOM CODE">
+<button onclick="joinRoom()">JOIN ROOM</button>
+</div>
+
+<div id="status">Connecting to server...</div>
+<div id="health">PLAYER 1: 100 HP | PLAYER 2: 100 HP</div>
+<canvas id="game"></canvas>
+
+<div id="controls">
+<button class="control" onclick="move(-0.5)">◀</button>
+<button class="control" onclick="attack()">⚔</button>
+<button class="control" onclick="move(0.5)">▶</button>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const socket=io();
+const status=document.getElementById("status");
+const canvas=document.getElementById("game");
+
+let player=0;
+let state=null;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x172238);
+
+const camera=new THREE.PerspectiveCamera(
+60,1,0.1,100
+);
+camera.position.set(0,9,13);
+camera.lookAt(0,0,0);
+
+const renderer=new THREE.WebGLRenderer({
+canvas,antialias:true
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+
+function resize(){
+const w=canvas.clientWidth;
+const h=canvas.clientHeight;
+renderer.setSize(w,h,false);
+camera.aspect=w/h;
+camera.updateProjectionMatrix();
+}
+window.addEventListener("resize",resize);
+resize();
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x334455,2));
+
+const light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(4,10,5);
+scene.add(light);
+
+// Arena floor
+const floor=new THREE.Mesh(
+new THREE.BoxGeometry(18,0.4,12),
+new THREE.MeshStandardMaterial({color:0x303e55})
+);
+floor.position.y=-0.3;
+scene.add(floor);
+
+const grid=new THREE.GridHelper(18,18,0x00ccff,0x53647a);
+grid.position.y=-0.08;
+scene.add(grid);
+
+// Player models
+function makePlayer(color){
+const group=new THREE.Group();
+
+const body=new THREE.Mesh(
+new THREE.CapsuleGeometry(0.48,1,4,8),
+new THREE.MeshStandardMaterial({color})
+);
+body.position.y=1;
+group.add(body);
+
+const head=new THREE.Mesh(
+new THREE.SphereGeometry(0.35,16,16),
+new THREE.MeshStandardMaterial({color:0xffcc99})
+);
+head.position.y=2;
+group.add(head);
+
+scene.add(group);
+return group;
+}
+
+const p1=makePlayer(0x00aaff);
+const p2=makePlayer(0xff3344);
+
+function createRoom(){
+socket.emit("create-room");
+}
+
+function joinRoom(){
+socket.emit("join-room",{
+code:document.getElementById("roomCode").value
+});
+}
+
+window.createRoom=createRoom;
+window.joinRoom=joinRoom;
+
+socket.on("connect",()=>{
+status.textContent="SERVER CONNECTED";
+});
+
+socket.on("room-created",data=>{
+player=1;
+status.textContent="ROOM CODE: "+data.code+
+" | WAITING FOR PLAYER 2";
+});
+
+socket.on("room-joined",data=>{
+player=2;
+status.textContent="JOINED ROOM: "+data.code;
+});
+
+socket.on("room-error",data=>{
+status.textContent=data.message;
+});
+
+socket.on("opponent-left",()=>{
+status.textContent="OPPONENT LEFT THE GAME";
+});
+
+socket.on("state",data=>{
+state=data;
+document.getElementById("health").textContent=
+"PLAYER 1: "+data.p1.hp+
+" HP | PLAYER 2: "+data.p2.hp+" HP";
+
+p1.position.x=data.p1.x;
+p2.position.x=data.p2.x;
+});
+
+function move(amount){
+if(!state||!player)return;
+const p=player===1?state.p1:state.p2;
+socket.emit("move",{
+x:p.x+amount,
+block:false
+});
+}
+
+function attack(){
+if(player&&state){
+socket.emit("attack",{kind:"kick"});
+}
+}
+
+window.move=move;
+window.attack=attack;
+
+function animate(){
+requestAnimationFrame(animate);
+renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>
