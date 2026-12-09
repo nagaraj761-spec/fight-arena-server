@@ -1,174 +1,58 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIGHT ARENA</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FIGHT ARENA</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101522;color:white;font-family:Arial}
-header{text-align:center;padding:12px;color:#00e5ff;font-size:25px;font-weight:bold}
-#menu{text-align:center;padding:12px}
-input,button{padding:13px;margin:5px;border:0;border-radius:8px}
-button{background:#00aaff;color:white;font-weight:bold}
-#status{padding:10px;text-align:center;color:#00ff99}
-#game{width:100%;height:55vh;display:block}
-#controls{display:flex;justify-content:space-around;padding:12px}
-.control{font-size:23px;min-width:65px;min-height:60px}
-#health{text-align:center;color:#00ff99;padding:4px}
+*{box-sizing:border-box}body{margin:0;background:#101522;color:white;font-family:Arial}header{text-align:center;padding:12px;color:#00e5ff;font-size:25px;font-weight:bold}#menu{text-align:center;padding:10px}input,button{padding:13px;margin:5px;border:0;border-radius:8px}button{background:#00aaff;color:white;font-weight:bold}button:disabled{opacity:.45}#status{text-align:center;color:#00ff99;padding:8px;min-height:34px}#hud{display:flex;align-items:center;justify-content:space-around;gap:8px;padding:6px 10px}.hpbox{width:42%;text-align:center;font-size:13px}.hpbar{height:13px;background:#424b5e;border-radius:10px;overflow:hidden;margin-top:5px}.hpfill{height:100%;width:100%;background:#19d17c;transition:width .2s}#timer{font-size:23px;font-weight:bold;color:#ffd54a;min-width:48px;text-align:center}#health{text-align:center;color:#dce7ff;padding:4px;font-size:13px}#game{width:100%;height:48vh;display:block}#controls{display:flex;justify-content:space-around;padding:10px}.control{font-size:23px;min-width:65px;min-height:58px}#overlay{display:none;position:fixed;inset:0;background:#050914dd;z-index:10;align-items:center;justify-content:center;text-align:center;padding:20px}#panel{background:#18243a;border:1px solid #00cfff;border-radius:16px;padding:26px 20px;min-width:260px;max-width:90%}#overlayTitle{font-size:30px;color:#00e5ff;margin-bottom:12px;font-weight:bold}#overlayText{font-size:18px;margin-bottom:18px}.small{font-size:12px;color:#aab8d0}
 </style>
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
-</script>
-</head>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script></head>
 <body>
 <header>⚔ FIGHT ARENA ⚔</header>
-<div id="menu">
-<button onclick="createRoom()">CREATE ROOM</button><br>
-<input id="roomCode" placeholder="ENTER ROOM CODE">
-<button onclick="joinRoom()">JOIN ROOM</button>
-</div>
+<div id="menu"><button id="createBtn" onclick="createRoom()">CREATE ROOM</button><br><input id="roomCode" placeholder="ENTER ROOM CODE" autocomplete="off"><button id="joinBtn" onclick="joinRoom()">JOIN ROOM</button></div>
 <div id="status">Connecting to server...</div>
-<div id="health">PLAYER 1: 100 HP | PLAYER 2: 100 HP</div>
-<canvas id="game"></canvas>
-<div id="controls">
-<button class="control" onclick="move(-0.5)">◀</button>
-<button class="control" onclick="attack()">⚔</button>
-<button class="control" onclick="move(0.5)">▶</button>
-</div>
+<div id="hud"><div class="hpbox">PLAYER 1 <span id="hp1Text">100</span> HP<div class="hpbar"><div id="hp1Bar" class="hpfill"></div></div></div><div id="timer">99</div><div class="hpbox">PLAYER 2 <span id="hp2Text">100</span> HP<div class="hpbar"><div id="hp2Bar" class="hpfill"></div></div></div></div>
+<div id="health">Waiting for players</div><canvas id="game"></canvas>
+<div id="controls"><button class="control" onclick="move(-0.5)">◀</button><button class="control" onclick="attack()">⚔</button><button class="control" onclick="move(0.5)">▶</button></div>
+<div id="overlay"><div id="panel"><div id="overlayTitle">FIGHT ARENA</div><div id="overlayText">Waiting for opponent</div><button id="rematchBtn" onclick="requestRematch()" style="display:none">REMATCH</button><div class="small" id="overlaySmall"></div></div></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js';
-
-const socket=io();
-const status=document.getElementById("status");
-const canvas=document.getElementById("game");
-let player=0, state=null, mixers=[], fighter1=null, fighter2=null;
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x172238);
-const camera=new THREE.PerspectiveCamera(60,1,0.1,100);
-camera.position.set(0,7,12);camera.lookAt(0,1,0);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-function resize(){
- const w=canvas.clientWidth,h=canvas.clientHeight;
- if(!w||!h)return;
- renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
-}
+const socket=io(),$=id=>document.getElementById(id),status=$("status"),canvas=$("game");
+let player=0,state=null,mixers=[],fighter1=null,fighter2=null;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x172238);
+const camera=new THREE.PerspectiveCamera(60,1,.1,100);camera.position.set(0,7,12);camera.lookAt(0,1,0);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);resize();
-scene.add(new THREE.HemisphereLight(0xffffff,0x334455,2));
-const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(4,10,5);scene.add(light);
-const floor=new THREE.Mesh(new THREE.BoxGeometry(18,.4,12),new THREE.MeshStandardMaterial({color:0x303e55}));
-floor.position.y=-.3;scene.add(floor);
+scene.add(new THREE.HemisphereLight(0xffffff,0x334455,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(4,10,5);scene.add(light);
+const floor=new THREE.Mesh(new THREE.BoxGeometry(18,.4,12),new THREE.MeshStandardMaterial({color:0x303e55}));floor.position.y=-.3;scene.add(floor);
 const grid=new THREE.GridHelper(18,18,0x00ccff,0x53647a);grid.position.y=-.08;scene.add(grid);
-
-const loader=new GLTFLoader();
-const modelFiles={
- idle:'/models/farmer-idle.glb',
- jog:'/models/farmer-jog.glb',
- slash:'/models/farmer-sword-slash.glb'
-};
-let clips={};
+const loader=new GLTFLoader(),modelFiles={idle:'/models/farmer-idle.glb',jog:'/models/farmer-jog.glb',slash:'/models/farmer-sword-slash.glb'};
 function loadGLB(url){return new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));}
-function playAnimation(fighter,name,returnToIdleMs){
- if(!fighter||!fighter.actions[name])return;
- if(fighter.current && fighter.actions[fighter.current])fighter.actions[fighter.current].fadeOut(.15);
- const action=fighter.actions[name];
- action.reset().fadeIn(.15).play();
- fighter.current=name;
- if(fighter.returnTimer)clearTimeout(fighter.returnTimer);
- if(name!=="idle"){
-  fighter.returnTimer=setTimeout(()=>playAnimation(fighter,"idle"),returnToIdleMs||900);
- }
-}
-async function setupFighters(){
- try{
-  status.textContent="Loading human fighters...";
-  const [idle,jog,slash]=await Promise.all([
-   loadGLB(modelFiles.idle),loadGLB(modelFiles.jog),loadGLB(modelFiles.slash)
-  ]);
-  if(!idle.animations.length||!jog.animations.length||!slash.animations.length)
-   throw new Error("One or more GLB files has no animation.");
-  clips={idle:idle.animations[0],jog:jog.animations[0],slash:slash.animations[0]};
-  const make=(x,rot)=>{
-   const model=SkeletonUtils.clone(idle.scene);
-   model.position.set(x,0,0);
-   model.rotation.y=rot;
-   model.scale.setScalar(1);
-   scene.add(model);
-   const mixer=new THREE.AnimationMixer(model);mixers.push(mixer);
-   const actions={};
-   for(const [key,clip] of Object.entries(clips))actions[key]=mixer.clipAction(clip);
-   const fighter={model,mixer,actions,current:null,returnTimer:null};
-   playAnimation(fighter,"idle");
-   return fighter;
-  };
-  fighter1=make(-3,Math.PI/2);
-  fighter2=make(3,-Math.PI/2);
-  status.textContent="HUMAN FIGHTERS READY";
- }catch(err){
-  console.error("Fighter loading error:",err);
-  status.textContent="3D MODEL LOAD ERROR: "+(err.message||"check model files");
- }
-}
+function playAnimation(f,name,backMs){if(!f||!f.actions[name]||f.current===name)return;if(f.current&&f.actions[f.current])f.actions[f.current].fadeOut(.12);const a=f.actions[name];a.reset().fadeIn(.12).play();f.current=name;if(f.returnTimer)clearTimeout(f.returnTimer);if(name!=="idle")f.returnTimer=setTimeout(()=>playAnimation(f,"idle"),backMs||900);}
+async function setupFighters(){try{status.textContent="Loading human fighters...";const [idle,jog,slash]=await Promise.all([loadGLB(modelFiles.idle),loadGLB(modelFiles.jog),loadGLB(modelFiles.slash)]);if(!idle.animations.length||!jog.animations.length||!slash.animations.length)throw Error("A GLB file has no animation.");const clips={idle:idle.animations[0],jog:jog.animations[0],slash:slash.animations[0]};const make=(x,rot)=>{const model=SkeletonUtils.clone(idle.scene);model.position.set(x,0,0);model.rotation.y=rot;model.scale.setScalar(1);scene.add(model);const mixer=new THREE.AnimationMixer(model);mixers.push(mixer);const actions={};for(const [k,c] of Object.entries(clips))actions[k]=mixer.clipAction(c);const f={model,mixer,actions,current:null,returnTimer:null};playAnimation(f,"idle");return f;};fighter1=make(-3,Math.PI/2);fighter2=make(3,-Math.PI/2);status.textContent="HUMAN FIGHTERS READY";}catch(e){console.error(e);status.textContent="3D MODEL LOAD ERROR: "+e.message;}}
 setupFighters();
-
-function createRoom(){socket.emit("create-room");}
-function joinRoom(){socket.emit("join-room",{code:document.getElementById("roomCode").value});}
-window.createRoom=createRoom;window.joinRoom=joinRoom;
-socket.on("connect",()=>{status.textContent="SERVER CONNECTED";});
-socket.on("room-created",data=>{player=1;status.textContent="ROOM CODE: "+data.code+" | WAITING FOR PLAYER 2";});
-socket.on("room-joined",data=>{player=2;status.textContent="JOINED ROOM: "+data.code;});
-socket.on("room-error",data=>{status.textContent=data.message;});
-socket.on("opponent-left",()=>{status.textContent="OPPONENT LEFT THE GAME";});
-
-
-socket.on("state",data=>{
-  const oldP1X = fighter1 ? fighter1.model.position.x : null;
-  const oldP2X = fighter2 ? fighter2.model.position.x : null;
-
-  state=data;
-
-  document.getElementById("health").textContent=
-    "PLAYER 1: "+data.p1.hp+" HP | PLAYER 2: "+data.p2.hp+" HP";
-
-  if(fighter1) fighter1.model.position.x=data.p1.x;
-  if(fighter2) fighter2.model.position.x=data.p2.x;
-
-  if(fighter1 && oldP1X!==null &&
-     Math.abs(data.p1.x-oldP1X)>0.001){
-    playAnimation(fighter1,"jog",550);
-  }
-
-  if(fighter2 && oldP2X!==null &&
-     Math.abs(data.p2.x-oldP2X)>0.001){
-    playAnimation(fighter2,"jog",550);
-  }
-});
-
-
-function move(amount){
- if(!state||!player)return;
- const p=player===1?state.p1:state.p2;
- socket.emit("move",{x:p.x+amount,block:false});
- playAnimation(player===1?fighter1:fighter2,"jog",550);
+function createRoom(){socket.emit("create-room");}function joinRoom(){socket.emit("join-room",{code:$("roomCode").value});}function requestRematch(){socket.emit("rematch");$("rematchBtn").disabled=true;$("overlaySmall").textContent="Waiting for the other player...";}
+window.createRoom=createRoom;window.joinRoom=joinRoom;window.requestRematch=requestRematch;
+socket.on("connect",()=>status.textContent="SERVER CONNECTED");socket.on("connect_error",e=>status.textContent="SERVER CONNECTION ERROR: "+e.message);
+socket.on("room-created",d=>{player=1;status.textContent="ROOM CODE: "+d.code+" | WAITING FOR PLAYER 2";});
+socket.on("room-joined",d=>{player=2;status.textContent="JOINED ROOM: "+d.code;});
+socket.on("room-error",d=>status.textContent=d.message);
+socket.on("opponent-left",()=>{status.textContent="OPPONENT LEFT THE GAME";showOverlay("OPPONENT LEFT","Your opponent disconnected.","");});
+function showOverlay(t,m,s){$("overlayTitle").textContent=t;$("overlayText").textContent=m;$("overlaySmall").textContent=s||"";$("overlay").style.display="flex";}
+function hideOverlay(){$("overlay").style.display="none";}
+function updateHud(d){$("hp1Text").textContent=d.p1.hp;$("hp2Text").textContent=d.p2.hp;$("hp1Bar").style.width=d.p1.hp+"%";$("hp2Bar").style.width=d.p2.hp+"%";$("timer").textContent=d.time;$("health").textContent="PLAYER 1: "+d.p1.hp+" HP | PLAYER 2: "+d.p2.hp+" HP";}
+function updatePhase(d){
+ if(d.phase==="waiting"){showOverlay("WAITING FOR PLAYER 2","Share your room code with a friend.","");}
+ else if(d.phase==="countdown"){ $("rematchBtn").style.display="none";showOverlay("GET READY",String(d.countdown),"Match starts soon");}
+ else if(d.phase==="fighting"){hideOverlay();}
+ else if(d.phase==="finished"){const w=d.winner===0?"DRAW!":"PLAYER "+d.winner+" WINS!";$("rematchBtn").style.display="inline-block";$("rematchBtn").disabled=false;showOverlay("GAME OVER",w,"Both players must press REMATCH.");}
 }
-function attack(){
- if(!player||!state)return;
- socket.emit("attack",{kind:"kick"});
- playAnimation(player===1?fighter1:fighter2,"slash",1100);
-}
+socket.on("state",d=>{const x1=fighter1?fighter1.model.position.x:null,x2=fighter2?fighter2.model.position.x:null;state=d;updateHud(d);updatePhase(d);if(fighter1){fighter1.model.position.x=d.p1.x;if(x1!==null&&Math.abs(d.p1.x-x1)>.001)playAnimation(fighter1,"jog",550);}if(fighter2){fighter2.model.position.x=d.p2.x;if(x2!==null&&Math.abs(d.p2.x-x2)>.001)playAnimation(fighter2,"jog",550);}});
+socket.on("attack-action",d=>playAnimation(d.player===1?fighter1:fighter2,"slash",1100));
+socket.on("rematch-status",d=>$("overlaySmall").textContent="Rematch votes: "+d.votes+"/"+d.required);
+function move(n){if(!state||!player||state.phase!=="fighting")return;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x+n,block:false});}
+function attack(){if(!state||!player||state.phase!=="fighting")return;socket.emit("attack",{kind:"kick"});}
 window.move=move;window.attack=attack;
-const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.05);
- mixers.forEach(m=>m.update(dt));
- renderer.render(scene,camera);
-}
-animate();
-</script>
-</body>
-</html>
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);mixers.forEach(m=>m.update(dt));renderer.render(scene,camera);}animate();
+</script></body></html>
