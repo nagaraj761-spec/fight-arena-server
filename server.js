@@ -171,6 +171,7 @@ io.on("connection", socket => {
     io.to(room.code).emit("attack-action", { player: number, kind });
     if (Math.abs(me.x - opponent.x) <= attack.range && !opponent.block) {
       opponent.hp = Math.max(0, opponent.hp - attack.damage);
+      io.to(room.code).emit("hit-effect", { target: number === 1 ? 2 : 1, kind, hp: opponent.hp });
       if (opponent.hp === 0) finish(room, number);
     }
     sendState(room);
@@ -202,4 +203,4 @@ io.on("connection", socket => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log("FIGHT ARENA v0.4 server listening on " + PORT));
+server.listen(PORT, () => console.log("FIGHT ARENA v0.5 server listening on " + PORT));
