@@ -20,7 +20,7 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examp
 const socket=io(),$=id=>document.getElementById(id),status=$("status"),canvas=$("game");
 let player=0,state=null,mixers=[],fighter1=null,fighter2=null,blocking=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x172238);
-const camera=new THREE.PerspectiveCamera(60,1,.1,100);camera.position.set(0,7,12);camera.lookAt(0,1,0);
+const camera=new THREE.PerspectiveCamera(55,1,.1,100);camera.position.set(0,7,13);camera.lookAt(0,1,0);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);resize();
@@ -41,6 +41,23 @@ socket.on("room-error",d=>status.textContent=d.message);
 socket.on("opponent-left",()=>{status.textContent="OPPONENT LEFT THE GAME";showOverlay("OPPONENT LEFT","Your opponent disconnected.","");});
 function showOverlay(t,m,s){$("overlayTitle").textContent=t;$("overlayText").textContent=m;$("overlaySmall").textContent=s||"";$("overlay").style.display="flex";}
 function hideOverlay(){$("overlay").style.display="none";}
+function updateCamera(){
+ const x1=fighter1?fighter1.model.position.x:-3, x2=fighter2?fighter2.model.position.x:3;
+ const mid=(x1+x2)/2, gap=Math.abs(x2-x1);
+ const distance=THREE.MathUtils.clamp(11.5+gap*.55,12,18);
+ const desired=new THREE.Vector3(mid,6.2,distance);
+ camera.position.lerp(desired,.075);
+ camera.lookAt(mid,1.15,0);
+}
+function makeHitBurst(target,kind){
+ const f=target===1?fighter1:fighter2;if(!f)return;
+ const color=kind==='kick'?0xffc247:0x69e8ff;
+ const group=new THREE.Group();group.position.set(f.model.position.x,1.25,0.35);scene.add(group);
+ const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95});
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.055,8,28),mat);group.add(ring);
+ const bits=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.055,6,6),new THREE.MeshBasicMaterial({color}));m.position.set((Math.random()-.5)*.8,(Math.random()-.5)*.8,(Math.random()-.5)*.4);group.add(m);bits.push(m);}
+ let age=0;const tick=()=>{age+=.04;group.scale.setScalar(1+age*1.8);group.rotation.z+=.08;ring.material.opacity=Math.max(0,1-age);bits.forEach((b,i)=>{b.position.y+=.018+(i%3)*.008;b.material.opacity=Math.max(0,1-age);b.material.transparent=true;});if(age<1){requestAnimationFrame(tick);}else{scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}};tick();
+}
 function updateHud(d){$("hp1Text").textContent=d.p1.hp;$("hp2Text").textContent=d.p2.hp;$("hp1Bar").style.width=d.p1.hp+"%";$("hp2Bar").style.width=d.p2.hp+"%";$("timer").textContent=d.time;const guard1=d.p1.block?" 🛡 P1 BLOCK":"",guard2=d.p2.block?" 🛡 P2 BLOCK":"";$("health").textContent="PLAYER 1: "+d.p1.hp+" HP"+guard1+" | PLAYER 2: "+d.p2.hp+" HP"+guard2;blocking=!!(player===1?d.p1.block:player===2?d.p2.block:false);$("blockBtn").classList.toggle("active",blocking);$("blockBtn").textContent=blocking?"BLOCK ON":"BLOCK";}
 function updatePhase(d){
  const active=d.phase==="fighting";["leftBtn","punchBtn","kickBtn","blockBtn","rightBtn"].forEach(id=>$(id).disabled=!active);
@@ -51,10 +68,11 @@ function updatePhase(d){
 }
 socket.on("state",d=>{const x1=fighter1?fighter1.model.position.x:null,x2=fighter2?fighter2.model.position.x:null;state=d;updateHud(d);updatePhase(d);if(fighter1){fighter1.model.position.x=d.p1.x;if(x1!==null&&Math.abs(d.p1.x-x1)>.001)playAnimation(fighter1,"jog",550);}if(fighter2){fighter2.model.position.x=d.p2.x;if(x2!==null&&Math.abs(d.p2.x-x2)>.001)playAnimation(fighter2,"jog",550);}});
 socket.on("attack-action",d=>playAnimation(d.player===1?fighter1:fighter2,"slash",1100));
+socket.on("hit-effect",d=>makeHitBurst(d.target,d.kind));
 socket.on("rematch-status",d=>$("overlaySmall").textContent="Rematch votes: "+d.votes+"/"+d.required);
 function move(n){if(!state||!player||state.phase!=="fighting")return;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x+n,block:blocking});}
 function toggleBlock(){if(!state||!player||state.phase!=="fighting")return;blocking=!blocking;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:blocking});$("blockBtn").classList.toggle("active",blocking);$("blockBtn").textContent=blocking?"BLOCK ON":"BLOCK";}
 function attack(kind){if(!state||!player||state.phase!=="fighting")return;if(blocking){blocking=false;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:false});$("blockBtn").classList.remove("active");$("blockBtn").textContent="BLOCK";}socket.emit("attack",{kind});}
 window.move=move;window.attack=attack;window.toggleBlock=toggleBlock;
-const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);mixers.forEach(m=>m.update(dt));renderer.render(scene,camera);}animate();
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);mixers.forEach(m=>m.update(dt));updateCamera();renderer.render(scene,camera);}animate();
 </script></body></html>
