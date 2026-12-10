@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FIGHT ARENA</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101522;color:white;font-family:Arial}header{text-align:center;padding:12px;color:#00e5ff;font-size:25px;font-weight:bold}#menu{text-align:center;padding:10px}input,button{padding:13px;margin:5px;border:0;border-radius:8px}button{background:#00aaff;color:white;font-weight:bold}button:disabled{opacity:.45}#status{text-align:center;color:#00ff99;padding:8px;min-height:34px}#hud{display:flex;align-items:center;justify-content:space-around;gap:8px;padding:6px 10px}.hpbox{width:42%;text-align:center;font-size:13px}.hpbar{height:13px;background:#424b5e;border-radius:10px;overflow:hidden;margin-top:5px}.hpfill{height:100%;width:100%;background:#19d17c;transition:width .2s}#timer{font-size:23px;font-weight:bold;color:#ffd54a;min-width:48px;text-align:center}#health{text-align:center;color:#dce7ff;padding:4px;font-size:13px}#game{width:100%;height:48vh;display:block}#controls{display:flex;justify-content:space-around;padding:10px}.control{font-size:23px;min-width:65px;min-height:58px}#overlay{display:none;position:fixed;inset:0;background:#050914dd;z-index:10;align-items:center;justify-content:center;text-align:center;padding:20px}#panel{background:#18243a;border:1px solid #00cfff;border-radius:16px;padding:26px 20px;min-width:260px;max-width:90%}#overlayTitle{font-size:30px;color:#00e5ff;margin-bottom:12px;font-weight:bold}#overlayText{font-size:18px;margin-bottom:18px}.small{font-size:12px;color:#aab8d0}
+*{box-sizing:border-box}body{margin:0;background:#101522;color:white;font-family:Arial}header{text-align:center;padding:12px;color:#00e5ff;font-size:25px;font-weight:bold}#menu{text-align:center;padding:10px}input,button{padding:13px;margin:5px;border:0;border-radius:8px}button{background:#00aaff;color:white;font-weight:bold}button:disabled{opacity:.45}#status{text-align:center;color:#00ff99;padding:8px;min-height:34px}#hud{display:flex;align-items:center;justify-content:space-around;gap:8px;padding:6px 10px}.hpbox{width:42%;text-align:center;font-size:13px}.hpbar{height:13px;background:#424b5e;border-radius:10px;overflow:hidden;margin-top:5px}.hpfill{height:100%;width:100%;background:#19d17c;transition:width .2s}#timer{font-size:23px;font-weight:bold;color:#ffd54a;min-width:48px;text-align:center}#health{text-align:center;color:#dce7ff;padding:4px;font-size:13px}#game{width:100%;height:48vh;display:block}#controls{display:flex;justify-content:space-evenly;align-items:center;gap:5px;padding:10px 5px;max-width:700px;margin:auto}.control{font-size:15px;min-width:0;width:19%;min-height:62px;padding:8px 3px}.control.attackControl{background:#e85d35}.control.blockControl{background:#586b8a}.control.blockControl.active{background:#12b886;box-shadow:0 0 0 3px #a5f3d0}.control:disabled{filter:grayscale(1)}#overlay{display:none;position:fixed;inset:0;background:#050914dd;z-index:10;align-items:center;justify-content:center;text-align:center;padding:20px}#panel{background:#18243a;border:1px solid #00cfff;border-radius:16px;padding:26px 20px;min-width:260px;max-width:90%}#overlayTitle{font-size:30px;color:#00e5ff;margin-bottom:12px;font-weight:bold}#overlayText{font-size:18px;margin-bottom:18px}.small{font-size:12px;color:#aab8d0}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script></head>
 <body>
@@ -10,7 +10,7 @@
 <div id="status">Connecting to server...</div>
 <div id="hud"><div class="hpbox">PLAYER 1 <span id="hp1Text">100</span> HP<div class="hpbar"><div id="hp1Bar" class="hpfill"></div></div></div><div id="timer">99</div><div class="hpbox">PLAYER 2 <span id="hp2Text">100</span> HP<div class="hpbar"><div id="hp2Bar" class="hpfill"></div></div></div></div>
 <div id="health">Waiting for players</div><canvas id="game"></canvas>
-<div id="controls"><button class="control" onclick="move(-0.5)">◀</button><button class="control" onclick="attack()">⚔</button><button class="control" onclick="move(0.5)">▶</button></div>
+<div id="controls"><button id="leftBtn" class="control" onclick="move(-0.5)">◀ MOVE</button><button id="punchBtn" class="control attackControl" onclick="attack('punch')">PUNCH</button><button id="kickBtn" class="control attackControl" onclick="attack('kick')">KICK</button><button id="blockBtn" class="control blockControl" onclick="toggleBlock()">BLOCK</button><button id="rightBtn" class="control" onclick="move(0.5)">MOVE ▶</button></div>
 <div id="overlay"><div id="panel"><div id="overlayTitle">FIGHT ARENA</div><div id="overlayText">Waiting for opponent</div><button id="rematchBtn" onclick="requestRematch()" style="display:none">REMATCH</button><div class="small" id="overlaySmall"></div></div></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="module">
@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js';
 const socket=io(),$=id=>document.getElementById(id),status=$("status"),canvas=$("game");
-let player=0,state=null,mixers=[],fighter1=null,fighter2=null;
+let player=0,state=null,mixers=[],fighter1=null,fighter2=null,blocking=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x172238);
 const camera=new THREE.PerspectiveCamera(60,1,.1,100);camera.position.set(0,7,12);camera.lookAt(0,1,0);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -41,8 +41,9 @@ socket.on("room-error",d=>status.textContent=d.message);
 socket.on("opponent-left",()=>{status.textContent="OPPONENT LEFT THE GAME";showOverlay("OPPONENT LEFT","Your opponent disconnected.","");});
 function showOverlay(t,m,s){$("overlayTitle").textContent=t;$("overlayText").textContent=m;$("overlaySmall").textContent=s||"";$("overlay").style.display="flex";}
 function hideOverlay(){$("overlay").style.display="none";}
-function updateHud(d){$("hp1Text").textContent=d.p1.hp;$("hp2Text").textContent=d.p2.hp;$("hp1Bar").style.width=d.p1.hp+"%";$("hp2Bar").style.width=d.p2.hp+"%";$("timer").textContent=d.time;$("health").textContent="PLAYER 1: "+d.p1.hp+" HP | PLAYER 2: "+d.p2.hp+" HP";}
+function updateHud(d){$("hp1Text").textContent=d.p1.hp;$("hp2Text").textContent=d.p2.hp;$("hp1Bar").style.width=d.p1.hp+"%";$("hp2Bar").style.width=d.p2.hp+"%";$("timer").textContent=d.time;const guard1=d.p1.block?" 🛡 P1 BLOCK":"",guard2=d.p2.block?" 🛡 P2 BLOCK":"";$("health").textContent="PLAYER 1: "+d.p1.hp+" HP"+guard1+" | PLAYER 2: "+d.p2.hp+" HP"+guard2;blocking=!!(player===1?d.p1.block:player===2?d.p2.block:false);$("blockBtn").classList.toggle("active",blocking);$("blockBtn").textContent=blocking?"BLOCK ON":"BLOCK";}
 function updatePhase(d){
+ const active=d.phase==="fighting";["leftBtn","punchBtn","kickBtn","blockBtn","rightBtn"].forEach(id=>$(id).disabled=!active);
  if(d.phase==="waiting"){showOverlay("WAITING FOR PLAYER 2","Share your room code with a friend.","");}
  else if(d.phase==="countdown"){ $("rematchBtn").style.display="none";showOverlay("GET READY",String(d.countdown),"Match starts soon");}
  else if(d.phase==="fighting"){hideOverlay();}
@@ -51,8 +52,9 @@ function updatePhase(d){
 socket.on("state",d=>{const x1=fighter1?fighter1.model.position.x:null,x2=fighter2?fighter2.model.position.x:null;state=d;updateHud(d);updatePhase(d);if(fighter1){fighter1.model.position.x=d.p1.x;if(x1!==null&&Math.abs(d.p1.x-x1)>.001)playAnimation(fighter1,"jog",550);}if(fighter2){fighter2.model.position.x=d.p2.x;if(x2!==null&&Math.abs(d.p2.x-x2)>.001)playAnimation(fighter2,"jog",550);}});
 socket.on("attack-action",d=>playAnimation(d.player===1?fighter1:fighter2,"slash",1100));
 socket.on("rematch-status",d=>$("overlaySmall").textContent="Rematch votes: "+d.votes+"/"+d.required);
-function move(n){if(!state||!player||state.phase!=="fighting")return;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x+n,block:false});}
-function attack(){if(!state||!player||state.phase!=="fighting")return;socket.emit("attack",{kind:"kick"});}
-window.move=move;window.attack=attack;
+function move(n){if(!state||!player||state.phase!=="fighting")return;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x+n,block:blocking});}
+function toggleBlock(){if(!state||!player||state.phase!=="fighting")return;blocking=!blocking;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:blocking});$("blockBtn").classList.toggle("active",blocking);$("blockBtn").textContent=blocking?"BLOCK ON":"BLOCK";}
+function attack(kind){if(!state||!player||state.phase!=="fighting")return;if(blocking){blocking=false;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:false});$("blockBtn").classList.remove("active");$("blockBtn").textContent="BLOCK";}socket.emit("attack",{kind});}
+window.move=move;window.attack=attack;window.toggleBlock=toggleBlock;
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);mixers.forEach(m=>m.update(dt));renderer.render(scene,camera);}animate();
 </script></body></html>
