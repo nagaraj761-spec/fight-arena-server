@@ -14,13 +14,14 @@ const MOVE_MIN = -7.5;
 const MOVE_MAX = 7.5;
 const ATTACKS = {
   punch: { damage: 8, range: 1.9, cooldown: 450 },
-  kick: { damage: 12, range: 2.5, cooldown: 850 }
+  kick: { damage: 12, range: 2.5, cooldown: 850 },
+  sword: { damage: 18, range: 2.8, cooldown: 1400 },
+  special: { damage: 16, range: 3.0, cooldown: 2200 }
 };
 
 function roomCode() {
   return Math.random().toString(36).slice(2, 8).toUpperCase();
 }
-
 function freshState(phase = "waiting") {
   return {
     p1: { x: -3, hp: 100, block: false },
@@ -32,18 +33,13 @@ function freshState(phase = "waiting") {
     rematchVotes: []
   };
 }
-
-function sendState(room) {
-  io.to(room.code).emit("state", room.state);
-}
-
+function sendState(room) { io.to(room.code).emit("state", room.state); }
 function stopTimers(room) {
   if (room.countdownTimer) clearInterval(room.countdownTimer);
   if (room.matchTimer) clearInterval(room.matchTimer);
   room.countdownTimer = null;
   room.matchTimer = null;
 }
-
 function finish(room, winner) {
   if (room.state.phase === "finished") return;
   stopTimers(room);
@@ -52,10 +48,10 @@ function finish(room, winner) {
   room.state.winner = winner;
   room.state.p1.block = false;
   room.state.p2.block = false;
+  io.to(room.code).emit("fighter-death", { player: winner === 1 ? 2 : winner === 2 ? 1 : 0 });
   sendState(room);
   console.log("Finished", room.code, "winner", winner);
 }
-
 function startMatch(room) {
   stopTimers(room);
   room.state.phase = "countdown";
@@ -66,13 +62,11 @@ function startMatch(room) {
   room.state.p1.block = false;
   room.state.p2.block = false;
   room.lastAttackAt = { 1: 0, 2: 0 };
+  room.swordCombo = { 1: 0, 2: 0 };
+  room.punchCombo = { 1: 0, 2: 0 };
   sendState(room);
-
   room.countdownTimer = setInterval(() => {
-    if (!rooms.has(room.code)) {
-      stopTimers(room);
-      return;
-    }
+    if (!rooms.has(room.code)) { stopTimers(room); return; }
     room.state.countdown--;
     if (room.state.countdown <= 0) {
       clearInterval(room.countdownTimer);
@@ -88,34 +82,22 @@ function startMatch(room) {
         }
         room.state.time = Math.max(0, room.state.time - 1);
         if (room.state.time === 0) {
-          const hp1 = room.state.p1.hp;
-          const hp2 = room.state.p2.hp;
+          const hp1 = room.state.p1.hp, hp2 = room.state.p2.hp;
           finish(room, hp1 === hp2 ? 0 : (hp1 > hp2 ? 1 : 2));
-        } else {
-          sendState(room);
-        }
+        } else sendState(room);
       }, 1000);
-    } else {
-      sendState(room);
-    }
+    } else sendState(room);
   }, 1000);
 }
-
-function getPlayer(room, number) {
-  return number === 1 ? room.state.p1 : room.state.p2;
-}
+function getPlayer(room, number) { return number === 1 ? room.state.p1 : room.state.p2; }
 
 io.on("connection", socket => {
   socket.on("create-room", () => {
     let code = roomCode();
     while (rooms.has(code)) code = roomCode();
     const room = {
-      code,
-      players: [socket.id],
-      state: freshState(),
-      countdownTimer: null,
-      matchTimer: null,
-      lastAttackAt: { 1: 0, 2: 0 }
+      code, players: [socket.id], state: freshState(),
+      countdownTimer: null, matchTimer: null, lastAttackAt: { 1: 0, 2: 0 }, swordCombo: { 1: 0, 2: 0 }, punchCombo: { 1: 0, 2: 0 }
     };
     rooms.set(code, room);
     socket.join(code);
@@ -159,20 +141,21 @@ io.on("connection", socket => {
     const kind = data?.kind;
     const attack = ATTACKS[kind];
     if (!attack) return;
-
     const now = Date.now();
     if (now - (room.lastAttackAt[number] || 0) < attack.cooldown) return;
     room.lastAttackAt[number] = now;
-
     const me = getPlayer(room, number);
     const opponent = getPlayer(room, number === 1 ? 2 : 1);
     if (!me || !opponent) return;
 
-    io.to(room.code).emit("attack-action", { player: number, kind });
+    const variant = kind === "sword" ? (room.swordCombo[number]++ % 3) : kind === "punch" ? (room.punchCombo[number]++ % 2) : 0;
+    io.to(room.code).emit("attack-action", { player: number, kind, variant });
     if (Math.abs(me.x - opponent.x) <= attack.range && !opponent.block) {
       opponent.hp = Math.max(0, opponent.hp - attack.damage);
-      io.to(room.code).emit("hit-effect", { target: number === 1 ? 2 : 1, kind, hp: opponent.hp });
+      const target = number === 1 ? 2 : 1;
+      io.to(room.code).emit("hit-effect", { target, kind, hp: opponent.hp });
       if (opponent.hp === 0) finish(room, number);
+      else io.to(room.code).emit("hit-reaction", { target, kind, hp: opponent.hp });
     }
     sendState(room);
   });
@@ -180,9 +163,7 @@ io.on("connection", socket => {
   socket.on("rematch", () => {
     const room = rooms.get(socket.data.room);
     if (!room || room.state.phase !== "finished" || !room.players.includes(socket.id)) return;
-    if (!room.state.rematchVotes.includes(socket.data.player)) {
-      room.state.rematchVotes.push(socket.data.player);
-    }
+    if (!room.state.rematchVotes.includes(socket.data.player)) room.state.rematchVotes.push(socket.data.player);
     io.to(room.code).emit("rematch-status", { votes: room.state.rematchVotes.length, required: 2 });
     if (room.state.rematchVotes.length === 2) {
       room.state = freshState("waiting");
@@ -203,4 +184,4 @@ io.on("connection", socket => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log("FIGHT ARENA v0.5 server listening on " + PORT));
+server.listen(PORT, () => console.log("FIGHT ARENA v0.6 server listening on " + PORT));
