@@ -26,7 +26,7 @@
 <button id="blockBtn" class="control blockControl" onclick="toggleBlock()">BLOCK</button>
 <button id="rightBtn" class="control" onclick="move(0.5)">MOVE ▶</button>
 </div>
-<div id="overlay"><div id="panel"><div id="overlayTitle">FIGHT ARENA</div><div id="overlayText">Waiting for opponent</div><button id="rematchBtn" onclick="requestRematch()" style="display:none">REMATCH</button><div class="small" id="overlaySmall"></div></div></div>
+<div id="overlay"><div id="panel"><div id="overlayTitle">FIGHT ARENA</div><div id="overlayText">Waiting for opponent</div><div id="roomCodeBox" style="display:none;margin:10px 0;padding:10px;background:#0d1728;border:1px solid #00cfff;border-radius:10px"><div class="small">YOUR ROOM CODE</div><div id="roomCodeDisplay" style="font-size:26px;font-weight:bold;letter-spacing:4px;color:#fff;margin:7px 0">----</div><button id="copyRoomBtn" onclick="copyRoomCode()">COPY ROOM CODE</button></div><button id="closeOverlayBtn" onclick="hideOverlay()" style="display:none;background:#52647e">CONTINUE PRACTICE</button><button id="rematchBtn" onclick="requestRematch()" style="display:none">REMATCH</button><div class="small" id="overlaySmall"></div></div></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -35,6 +35,7 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examp
 
 const socket=io(),$=id=>document.getElementById(id),status=$("status"),canvas=$("game");
 let player=0,state=null,mixers=[],fighter1=null,fighter2=null,blocking=false;
+let roomCodeValue="",practiceX=-3,practiceBlocking=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x172238);
 const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,4.8,10);camera.lookAt(0,1,0);
 let cameraShake=0;const cameraDesired=new THREE.Vector3(),cameraLook=new THREE.Vector3();
@@ -127,21 +128,32 @@ function joinRoom(){socket.emit("join-room",{code:$("roomCode").value});}
 function requestRematch(){socket.emit("rematch");$("rematchBtn").disabled=true;$("overlaySmall").textContent="Waiting for the other player...";}
 window.createRoom=createRoom;window.joinRoom=joinRoom;window.requestRematch=requestRematch;
 socket.on("connect",()=>status.textContent="SERVER CONNECTED");socket.on("connect_error",e=>status.textContent="SERVER CONNECTION ERROR: "+e.message);
-socket.on("room-created",d=>{player=1;status.textContent="ROOM CODE: "+d.code+" | WAITING FOR PLAYER 2";});
-socket.on("room-joined",d=>{player=2;status.textContent="JOINED ROOM: "+d.code;});
+socket.on("room-created",d=>{player=1;roomCodeValue=String(d.code||"");practiceX=-3;status.textContent="ROOM CODE: "+roomCodeValue+" | PRACTICE MODE READY";showOverlay("WAITING FOR PLAYER 2","Share your room code with a friend.","You can practise while waiting.");showRoomCode();setControlsEnabled(true);});
+socket.on("room-joined",d=>{player=2;roomCodeValue=String(d.code||"");status.textContent="JOINED ROOM: "+d.code;$("roomCodeBox").style.display="none";});
 socket.on("room-error",d=>status.textContent=d.message);
 socket.on("opponent-left",()=>{status.textContent="OPPONENT LEFT THE GAME";showOverlay("OPPONENT LEFT","Your opponent disconnected.","");});
 function showOverlay(t,m,s){$("overlayTitle").textContent=t;$("overlayText").textContent=m;$("overlaySmall").textContent=s||"";$("overlay").style.display="flex";}
 function hideOverlay(){$("overlay").style.display="none";}
+function showRoomCode(){if(!roomCodeValue)return;$("roomCodeDisplay").textContent=roomCodeValue;$("roomCodeBox").style.display="block";$("closeOverlayBtn").style.display="inline-block";}
+function copyRoomCode(){if(!roomCodeValue)return; if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(roomCodeValue).then(()=>{$("copyRoomBtn").textContent="COPIED!";setTimeout(()=>{$("copyRoomBtn").textContent="COPY ROOM CODE";},1400);}).catch(()=>{$("roomCodeDisplay").textContent=roomCodeValue+" (select to copy)";});}else{$("roomCodeDisplay").textContent=roomCodeValue+" (select to copy)";}}
+function setControlsEnabled(enabled){["leftBtn","punchBtn","kickBtn","swordBtn","specialBtn","blockBtn","rightBtn"].forEach(id=>$(id).disabled=!enabled);}
+window.copyRoomCode=copyRoomCode;window.hideOverlay=hideOverlay;
 function updateCamera(dt=0.016){
- // Keep both fighters framed while favouring a closer, larger view on wide phones.
- const x1=fighter1?fighter1.model.position.x:-3,x2=fighter2?fighter2.model.position.x:3;
- const mid=(x1+x2)*.5,gap=Math.abs(x2-x1);
- const distance=THREE.MathUtils.clamp(9.2+Math.max(0,gap-5)*.48,9.2,14.8);
- const height=THREE.MathUtils.clamp(4.45+Math.max(0,gap-5)*.12,4.45,5.65);
+ // Solo practice: keep the local fighter large and centred before an opponent joins.
+ const soloPractice=player===1&&(!state||state.phase==="waiting");
+ let mid,gap,distance,height;
+ if(soloPractice){
+   mid=fighter1?fighter1.model.position.x:practiceX;gap=0;
+   distance=6.4;height=3.25;
+ }else{
+   const x1=fighter1?fighter1.model.position.x:-3,x2=fighter2?fighter2.model.position.x:3;
+   mid=(x1+x2)*.5;gap=Math.abs(x2-x1);
+   distance=THREE.MathUtils.clamp(7.0+Math.max(0,gap-3.5)*.58,7.0,14.8);
+   height=THREE.MathUtils.clamp(3.6+Math.max(0,gap-3.5)*.14,3.6,5.65);
+ }
  cameraDesired.set(mid,height,distance);
  camera.position.lerp(cameraDesired,1-Math.pow(.001,dt));
- cameraLook.set(mid,1.05,0);
+ cameraLook.set(mid,1.0,0);
  if(cameraShake>0){const power=cameraShake;camera.position.x+=(Math.random()-.5)*power;camera.position.y+=(Math.random()-.5)*power*.55;cameraShake=Math.max(0,cameraShake-dt*2.8);}
  camera.lookAt(cameraLook);
 }
@@ -160,11 +172,17 @@ function updateHud(d){
  blocking=!!(player===1?d.p1.block:player===2?d.p2.block:false);$("blockBtn").classList.toggle("active",blocking);$("blockBtn").textContent=blocking?"BLOCK ON":"BLOCK";
 }
 function updatePhase(d){
- const active=d.phase==="fighting";["leftBtn","punchBtn","kickBtn","swordBtn","specialBtn","blockBtn","rightBtn"].forEach(id=>$(id).disabled=!active);
- if(d.phase==="waiting")showOverlay("WAITING FOR PLAYER 2","Share your room code with a friend.","");
- else if(d.phase==="countdown"){$("rematchBtn").style.display="none";showOverlay("GET READY",String(d.countdown),"Match starts soon");}
- else if(d.phase==="fighting")hideOverlay();
- else if(d.phase==="finished"){const w=d.winner===0?"DRAW!":"PLAYER "+d.winner+" WINS!";$("rematchBtn").style.display="inline-block";$("rematchBtn").disabled=false;showOverlay("GAME OVER",w,"Both players must press REMATCH.");}
+ const active=d.phase==="fighting";
+ const practice=player===1&&d.phase==="waiting";
+ setControlsEnabled(active||practice);
+ if(d.phase==="waiting"){
+   showOverlay("WAITING FOR PLAYER 2","Share your room code with a friend.",practice?"PRACTICE MODE — controls are active":"");
+   if(player===1)showRoomCode();
+   $("closeOverlayBtn").style.display=practice?"inline-block":"none";
+ }
+ else if(d.phase==="countdown"){$("roomCodeBox").style.display="none";$("closeOverlayBtn").style.display="none";$("rematchBtn").style.display="none";showOverlay("GET READY",String(d.countdown),"Match starts soon");}
+ else if(d.phase==="fighting"){$("roomCodeBox").style.display="none";$("closeOverlayBtn").style.display="none";hideOverlay();}
+ else if(d.phase==="finished"){$("roomCodeBox").style.display="none";$("closeOverlayBtn").style.display="none";const w=d.winner===0?"DRAW!":"PLAYER "+d.winner+" WINS!";$("rematchBtn").style.display="inline-block";$("rematchBtn").disabled=false;showOverlay("GAME OVER",w,"Both players must press REMATCH.");}
 }
 socket.on("state",d=>{
  state=d;updateHud(d);updatePhase(d);
@@ -200,9 +218,21 @@ socket.on("fighter-death",d=>{
 });
 socket.on("rematch-status",d=>$("overlaySmall").textContent="Rematch votes: "+d.votes+"/"+d.required);
 
-function move(n){if(!state||!player||state.phase!=="fighting")return;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x+n,block:blocking});}
-function toggleBlock(){if(!state||!player||state.phase!=="fighting")return;blocking=!blocking;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:blocking});$("blockBtn").classList.toggle("active",blocking);$("blockBtn").textContent=blocking?"BLOCK ON":"BLOCK";}
-function attack(kind){if(!state||!player||state.phase!=="fighting")return;if(blocking){blocking=false;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:false});$("blockBtn").classList.remove("active");$("blockBtn").textContent="BLOCK";}socket.emit("attack",{kind});}
+function move(n){
+ const practice=player===1&&state&&state.phase==="waiting";
+ if(practice){practiceX=THREE.MathUtils.clamp(practiceX+n,-7.5,7.5);if(fighter1){fighter1.model.position.x=practiceX;fighter1.moving=true;playAnimation(fighter1,"jog");}return;}
+ if(!state||!player||state.phase!=="fighting")return;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x+n,block:blocking});
+}
+function toggleBlock(){
+ const practice=player===1&&state&&state.phase==="waiting";
+ if(practice){practiceBlocking=!practiceBlocking;if(fighter1){fighter1.blocking=practiceBlocking;playAnimation(fighter1,practiceBlocking?"block":"idle");}$("blockBtn").classList.toggle("active",practiceBlocking);$("blockBtn").textContent=practiceBlocking?"BLOCK ON":"BLOCK";return;}
+ if(!state||!player||state.phase!=="fighting")return;blocking=!blocking;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:blocking});$("blockBtn").classList.toggle("active",blocking);$("blockBtn").textContent=blocking?"BLOCK ON":"BLOCK";
+}
+function attack(kind){
+ const practice=player===1&&state&&state.phase==="waiting";
+ if(practice){if(!fighter1)return;const anim=kind==="punch"?"crossPunch":kind==="sword"?"sword":kind==="special"?"spellRaise":"slash";playAnimation(fighter1,anim,{once:true,after:kind==="special"?()=>playAnimation(fighter1,"spell",{once:true}):undefined});cameraShake=Math.max(cameraShake,kind==="special"?.2:kind==="sword"?.15:.08);return;}
+ if(!state||!player||state.phase!=="fighting")return;if(blocking){blocking=false;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:false});$("blockBtn").classList.remove("active");$("blockBtn").textContent="BLOCK";}socket.emit("attack",{kind});
+}
 window.move=move;window.attack=attack;window.toggleBlock=toggleBlock;
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);mixers.forEach(m=>m.update(dt));updateCamera(dt);renderer.render(scene,camera);}animate();
 </script>
