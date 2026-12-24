@@ -8,15 +8,18 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101522;color:white;font-family:Arial;overscroll-behavior:none}body{display:flex;flex-direction:column;min-height:100dvh}header{text-align:center;padding:7px;color:#00e5ff;font-size:clamp(16px,2.5vh,22px);font-weight:bold;flex:0 0 auto}#menu{text-align:center;padding:4px 6px;flex:0 0 auto}input,button{padding:9px;margin:3px;border:0;border-radius:8px}button{background:#00aaff;color:white;font-weight:bold;touch-action:manipulation}button:disabled{opacity:.45}#status{text-align:center;color:#00ff99;padding:3px 6px;min-height:20px;font-size:12px;flex:0 0 auto}#hud{display:flex;align-items:center;justify-content:space-around;gap:8px;padding:4px 10px;flex:0 0 auto}.hpbox{width:42%;text-align:center;font-size:12px}.hpbar{height:10px;background:#424b5e;border-radius:10px;overflow:hidden;margin-top:3px}.hpfill{height:100%;width:100%;background:#19d17c;transition:width .2s}#timer{font-size:clamp(18px,3vh,23px);font-weight:bold;color:#ffd54a;min-width:38px;text-align:center}#health{text-align:center;color:#dce7ff;padding:2px;font-size:11px;flex:0 0 auto}#game{width:100%;height:auto;min-height:0;flex:1 1 auto;display:block;touch-action:none}#controls{display:flex;justify-content:space-evenly;align-items:center;gap:4px;padding:5px 5px max(5px,env(safe-area-inset-bottom));width:100%;max-width:1000px;margin:0 auto;flex:0 0 auto}.control{font-size:clamp(10px,1.7vw,13px);min-width:0;flex:1;min-height:clamp(38px,9vh,54px);padding:6px 2px;margin:1px}.control.attackControl{background:#e85d35}.control.blockControl{background:#586b8a}.control.blockControl.active{background:#12b886;box-shadow:0 0 0 2px #a5f3d0}.control.swordControl{background:#8b5cf6}.control:disabled{filter:grayscale(1)}#overlay{display:none;position:fixed;inset:0;background:#050914dd;z-index:10;align-items:center;justify-content:center;text-align:center;padding:20px}#panel{background:#18243a;border:1px solid #00cfff;border-radius:16px;padding:22px 18px;min-width:240px;max-width:90%}#overlayTitle{font-size:28px;color:#00e5ff;margin-bottom:10px;font-weight:bold}#overlayText{font-size:17px;margin-bottom:14px}.small{font-size:12px;color:#aab8d0}
 @media (orientation:landscape){body{height:100dvh;min-height:0}header{padding:2px;font-size:15px;line-height:18px}#menu{padding:1px 4px;line-height:1}#menu button,#menu input{padding:5px 9px;margin:1px;font-size:11px}#status{min-height:16px;padding:1px;font-size:10px}#hud{padding:2px 8px;gap:6px}.hpbox{font-size:10px}.hpbar{height:8px;margin-top:2px}#timer{font-size:17px}#health{display:none}#controls{gap:4px;padding:3px 5px max(3px,env(safe-area-inset-bottom))}.control{min-height:clamp(34px,10vh,46px);font-size:clamp(10px,1.5vw,12px);padding:4px 2px}}
 @media (orientation:portrait){body:after{content:"ROTATE YOUR PHONE TO LANDSCAPE";position:fixed;inset:0;z-index:9999;background:#080e1b;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;font-size:20px;letter-spacing:1px;padding:24px}}
+#training{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;padding:2px 5px;font-size:10px}#training select{padding:5px;border-radius:6px;background:#24344d;color:white;border:1px solid #52647e;font-size:10px}#meters{display:flex;gap:8px;justify-content:center;padding:2px 12px;font-size:10px} .meter{width:42%;max-width:260px;background:#26344a;border-radius:8px;overflow:hidden;height:8px}.meter>div{height:100%;width:100%;transition:width .15s}#staminaFill{background:#34d399}#powerFill{background:#fbbf24}#extraControls{display:flex;justify-content:center;gap:4px;padding:2px 5px;flex:0 0 auto}#extraControls button{font-size:10px;min-width:0;flex:1;padding:6px 2px;margin:1px;background:#475569}#extraControls button:disabled{opacity:.4}
+@media (orientation:landscape){#training{padding:0;gap:3px}#training select{padding:3px;font-size:9px}#meters{padding:1px 8px}#extraControls{padding:1px 5px}#extraControls button{padding:4px 2px;font-size:9px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
 <header>⚔ FIGHT ARENA ⚔</header>
 <div id="menu"><button id="createBtn" onclick="createRoom()">CREATE ROOM</button><br><input id="roomCode" placeholder="ENTER ROOM CODE" autocomplete="off"><button id="joinBtn" onclick="joinRoom()">JOIN ROOM</button><button id="resetDummyMenuBtn" onclick="resetDummy()" style="display:none;background:#0ea5e9">RESET DUMMY</button></div>
+<div id="training"><label>MODE <select id="trainingMode"><option value="free">Free Practice</option><option value="combat">Combat Training</option><option value="survival">Survival</option><option value="combo">Combo Challenge</option><option value="boss">Boss Training</option></select></label><label>AI <select id="aiDifficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label><label>STYLE <select id="aiStyle"><option value="balanced">Balanced</option><option value="aggressive">Aggressive</option><option value="defensive">Defensive</option><option value="adaptive">Adaptive</option></select></label></div>
 <div id="status">Connecting to server...</div>
 <div id="hud"><div class="hpbox">PLAYER 1 <span id="hp1Text">100</span> HP<div class="hpbar"><div id="hp1Bar" class="hpfill"></div></div></div><div id="timer">99</div><div class="hpbox">PLAYER 2 <span id="hp2Text">100</span> HP<div class="hpbar"><div id="hp2Bar" class="hpfill"></div></div></div></div>
-<div id="health">Waiting for players</div><canvas id="game"></canvas>
+<div id="health">Waiting for players</div><div id="meters"><span>STAMINA</span><div class="meter"><div id="staminaFill"></div></div><span>POWER</span><div class="meter"><div id="powerFill"></div></div></div><canvas id="game"></canvas>
 <div id="controls">
 <button id="leftBtn" class="control" onclick="move(-0.5)">◀ MOVE</button>
 <button id="punchBtn" class="control attackControl" onclick="attack('punch')">PUNCH</button>
@@ -26,6 +29,7 @@
 <button id="blockBtn" class="control blockControl" onclick="toggleBlock()">BLOCK</button>
 <button id="rightBtn" class="control" onclick="move(0.5)">MOVE ▶</button>
 </div>
+<div id="extraControls"><button onclick="specialMove('dash')">DASH</button><button onclick="specialMove('dodge')">DODGE</button><button onclick="specialMove('roll')">ROLL</button><button onclick="specialMove('critical')">CRITICAL</button></div>
 <div id="overlay"><div id="panel"><div id="overlayTitle">FIGHT ARENA</div><div id="overlayText">Waiting for opponent</div><div id="roomCodeBox" style="display:none;margin:10px 0;padding:10px;background:#0d1728;border:1px solid #00cfff;border-radius:10px"><div class="small">YOUR ROOM CODE</div><div id="roomCodeDisplay" style="font-size:26px;font-weight:bold;letter-spacing:4px;color:#fff;margin:7px 0">----</div><button id="copyRoomBtn" onclick="copyRoomCode()">COPY ROOM CODE</button></div><button id="resetDummyBtn" onclick="resetDummy()" style="display:none;background:#0ea5e9">RESET DUMMY</button><button id="closeOverlayBtn" onclick="hideOverlay()" style="display:none;background:#52647e">CONTINUE PRACTICE</button><button id="rematchBtn" onclick="requestRematch()" style="display:none">REMATCH</button><div class="small" id="overlaySmall"></div></div></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="module">
@@ -36,6 +40,7 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examp
 const socket=io(),$=id=>document.getElementById(id),status=$("status"),canvas=$("game");
 let player=0,state=null,mixers=[],fighter1=null,fighter2=null,blocking=false;
 let roomCodeValue="",practiceX=-3,practiceBlocking=false,practiceDummyHp=100,practiceDummyBusy=false,practiceDummyTimer=null,practiceMoveTimer=null;
+let practicePlayerHp=100,stamina=100,power=0,aiLastAction=0,aiNextThink=0,aiGuardUntil=0,aiBusyUntil=0,aiModeStarted=0,comboCount=0,trainingScore=0,trainingHits=0,trainingDodges=0,trainingMode="free",aiDifficulty="normal",aiStyle="balanced",playerActionUntil=0,aiStrafe=1;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x172238);
 const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,4.8,10);camera.lookAt(0,1,0);
 let cameraShake=0;const cameraDesired=new THREE.Vector3(),cameraLook=new THREE.Vector3();
@@ -111,7 +116,7 @@ async function setupFighters(){
    // Preload Jog only. Combat animations load on first use to reduce initial mobile download/memory.
    loadClip("jog").catch(e=>console.warn("Jog preload failed",e));
    if(state){applyStateToFighter(fighter1,state.p1);applyStateToFighter(fighter2,state.p2);}
-   status.textContent="FIGHTERS READY — COMBAT ANIMATIONS LOAD ON DEMAND";
+   status.textContent="FIGHTERS READY — v0.9 TRAINING AI";updateMeters();
  }catch(e){console.error(e);status.textContent="3D MODEL LOAD ERROR: "+e.message;}
 }
 function applyStateToFighter(f,p){
@@ -125,32 +130,86 @@ setupFighters();
 
 function resetDummyState(){
  if(practiceMoveTimer){clearTimeout(practiceMoveTimer);practiceMoveTimer=null;}
- practiceDummyHp=100;practiceDummyBusy=false;
+ practiceDummyHp=trainingMode==="boss"?250:100;practicePlayerHp=trainingMode==="survival"?150:100;stamina=100;power=0;comboCount=0;trainingScore=0;trainingHits=0;trainingDodges=0;practiceDummyBusy=false;
  if(practiceDummyTimer){clearTimeout(practiceDummyTimer);practiceDummyTimer=null;}
  if(fighter2){fighter2.model.position.set(1.4,0,0);fighter2.model.rotation.y=-Math.PI/2;fighter2.dead=false;fighter2.blocking=false;fighter2.moving=false;playAnimation(fighter2,"idle");}
  $("hp2Text").textContent="100";$("hp2Bar").style.width="100%";
 }
-function resetDummy(){if(player!==1||!state||state.phase!=="waiting")return;resetDummyState();status.textContent="PRACTICE MODE — DUMMY RESET";}
+function resetDummy(){if(player!==1||!state||state.phase!=="waiting")return;resetDummyState();fighter1.dead=false;playAnimation(fighter1,"idle");status.textContent="PRACTICE MODE — AI RESET";updateMeters();}
 function practiceHitDummy(kind){
  if(!fighter2||practiceDummyBusy||practiceDummyHp<=0)return;
  const distance=Math.abs((fighter1?.model.position.x??practiceX)-fighter2.model.position.x);
  const range=kind==="sword"?3.0:kind==="special"?3.0:kind==="kick"?2.6:2.1;
  if(distance>range){status.textContent="MOVE CLOSER TO HIT THE DUMMY";return;}
  const damage=kind==="special"?16:kind==="sword"?18:kind==="kick"?12:8;
- practiceDummyHp=Math.max(0,practiceDummyHp-damage);
- $("hp2Text").textContent=String(practiceDummyHp);$("hp2Bar").style.width=practiceDummyHp+"%";
+ if(fighter2.blocking&&Math.random()<.65){status.textContent="AI BLOCKED YOUR ATTACK!";return;}
+ practiceDummyHp=Math.max(0,practiceDummyHp-damage);trainingHits++;trainingScore+=kind==="special"?20:kind==="sword"?15:10;power=Math.min(100,power+12);
+ updateMeters();
  makeHitBurst(2,kind);cameraShake=Math.max(cameraShake,kind==="special"?.28:kind==="sword"?.22:kind==="kick"?.18:.12);
  practiceDummyBusy=true;fighter2.blocking=false;fighter2.moving=false;
  if(practiceDummyHp<=0){fighter2.dead=true;playAnimation(fighter2,"death",{hold:true});status.textContent="DUMMY DOWN — PRESS RESET DUMMY";return;}
  playAnimation(fighter2,"knockback",{once:true,after:()=>playAnimation(fighter2,"getup",{once:true,after:()=>{practiceDummyBusy=false;playAnimation(fighter2,"idle");}})});
  practiceDummyTimer=setTimeout(()=>{practiceDummyBusy=false;},2600);
 }
+function updateMeters(){
+ $("staminaFill").style.width=stamina+"%";$("powerFill").style.width=power+"%";
+ $("hp1Text").textContent=practicePlayerHp;$("hp1Bar").style.width=practicePlayerHp+"%";
+ $("hp2Text").textContent=practiceDummyHp;$("hp2Bar").style.width=practiceDummyHp+"%";
+ $("health").textContent="YOU: "+practicePlayerHp+" HP | AI: "+practiceDummyHp+" HP | SCORE: "+trainingScore;
+}
+function soloActive(){return player===1&&state&&state.phase==="waiting";}
+function aiSettings(){trainingMode=$("trainingMode").value;aiDifficulty=$("aiDifficulty").value;aiStyle=$("aiStyle").value;}
+function aiDamage(){return aiDifficulty==="hard"?13:aiDifficulty==="easy"?6:9;}
+function aiThink(now){
+ if(!soloActive()||!fighter1||!fighter2||practiceDummyHp<=0||practicePlayerHp<=0)return;
+ const gap=Math.abs(fighter1.model.position.x-fighter2.model.position.x);
+ const diff=aiDifficulty==="hard"?1:aiDifficulty==="easy"?-1:0;
+ const thinkGap=aiDifficulty==="hard"?420:aiDifficulty==="easy"?1050:700;
+ if(now<aiBusyUntil)return;
+ if(now<aiNextThink)return;aiNextThink=now+thinkGap;
+ const aggressive=aiStyle==="aggressive"||(aiStyle==="adaptive"&&practicePlayerHp>practiceDummyHp);
+ const defensive=aiStyle==="defensive"||(aiStyle==="adaptive"&&practicePlayerHp<practiceDummyHp);
+ if(gap>2.55){
+   const step=aiDifficulty==="hard"?.34:aiDifficulty==="easy"?.16:.24;
+   fighter2.model.position.x=Math.max(-7.2,Math.min(7.2,fighter2.model.position.x+(fighter1.model.position.x>fighter2.model.position.x?step:-step)));
+   fighter2.moving=true;playAnimation(fighter2,"jog");return;
+ }
+ fighter2.moving=false;
+ if(defensive&&Math.random()<.48){fighter2.blocking=true;playAnimation(fighter2,"block");aiGuardUntil=now+650;aiBusyUntil=now+750;return;}
+ if(now<aiGuardUntil){fighter2.blocking=false;playAnimation(fighter2,"idle");}
+ if(aggressive||Math.random()>(aiDifficulty==="easy"?.55:.25)){
+   const kind=gap<1.8?"punch":(Math.random()<.55?"kick":"sword");
+   fighter2.blocking=false;playAnimation(fighter2,kind==="punch"?"crossPunch":kind==="sword"?"sword":"slash",{once:true});
+   aiLastAction=now;aiBusyUntil=now+(aiDifficulty==="hard"?650:1050);
+   if(gap<=(kind==="sword"?2.8:kind==="kick"?2.5:1.9)&&!practiceBlocking){
+     const damage=aiDamage();practicePlayerHp=Math.max(0,practicePlayerHp-damage);makeHitBurst(1,kind);cameraShake=Math.max(cameraShake,.2);trainingScore=Math.max(0,trainingScore-5);
+     status.textContent=practicePlayerHp<=0?"YOU ARE DOWN — RESET DUMMY TO RESTART":"AI HIT! BLOCK OR DODGE";
+     if(practicePlayerHp<=0){fighter1.dead=true;playAnimation(fighter1,"death",{hold:true});}
+   }else if(practiceBlocking){trainingDodges++;trainingScore+=2;}
+   updateMeters();
+ }
+}
+function specialMove(kind){
+ if(!soloActive()||!fighter1||fighter1.dead)return;
+ aiSettings();const costs={dash:12,dodge:10,roll:18,critical:35};const cost=costs[kind];
+ if(stamina<cost){status.textContent="NOT ENOUGH STAMINA";return;}stamina-=cost;
+ if(kind==="critical"&&power<50){stamina+=cost;status.textContent="POWER NEEDS 50% FOR CRITICAL";return;}
+ const dir=fighter1.model.position.x<=fighter2.model.position.x?1:-1;
+ if(kind==="dash"){fighter1.model.position.x=THREE.MathUtils.clamp(fighter1.model.position.x+dir*1.15,-7.5,.95);playAnimation(fighter1,"swordDash",{once:true});status.textContent="DASH!";}
+ if(kind==="dodge"){fighter1.model.position.x=THREE.MathUtils.clamp(fighter1.model.position.x-dir*.9,-7.5,.95);playAnimation(fighter1,"roll",{once:true});trainingDodges++;trainingScore+=5;status.textContent="DODGE!";}
+ if(kind==="roll"){fighter1.model.position.x=THREE.MathUtils.clamp(fighter1.model.position.x-dir*1.25,-7.5,.95);playAnimation(fighter1,"roll",{once:true});trainingDodges++;trainingScore+=8;status.textContent="ROLL!";}
+ if(kind==="critical"){power-=50;playAnimation(fighter1,"swordDash",{once:true});practiceHitDummy("special");practiceHitDummy("sword");trainingScore+=25;status.textContent="CRITICAL STRIKE!";}
+ updateMeters();
+}
+setInterval(()=>{if(soloActive()&&!fighter1?.dead){stamina=Math.min(100,stamina+1.1);power=Math.min(100,power+.35);updateMeters();aiThink(performance.now());}},100);
+$("trainingMode").addEventListener("change",()=>{aiSettings();resetDummyState();status.textContent="TRAINING MODE: "+$("trainingMode").selectedOptions[0].text.toUpperCase();});
+$("aiDifficulty").addEventListener("change",aiSettings);$("aiStyle").addEventListener("change",aiSettings);
 function createRoom(){socket.emit("create-room");}
 function joinRoom(){socket.emit("join-room",{code:$("roomCode").value});}
 function requestRematch(){socket.emit("rematch");$("rematchBtn").disabled=true;$("overlaySmall").textContent="Waiting for the other player...";}
 window.createRoom=createRoom;window.joinRoom=joinRoom;window.requestRematch=requestRematch;
 socket.on("connect",()=>status.textContent="SERVER CONNECTED");socket.on("connect_error",e=>status.textContent="SERVER CONNECTION ERROR: "+e.message);
-socket.on("room-created",d=>{player=1;roomCodeValue=String(d.code||"");practiceX=-3;resetDummyState();status.textContent="ROOM CODE: "+roomCodeValue+" | PRACTICE MODE READY";showOverlay("WAITING FOR PLAYER 2","Share your room code with a friend.","You can practise while waiting.");showRoomCode();setControlsEnabled(true);});
+socket.on("room-created",d=>{player=1;roomCodeValue=String(d.code||"");practiceX=-3;resetDummyState();aiSettings();status.textContent="ROOM CODE: "+roomCodeValue+" | PRACTICE MODE READY";showOverlay("WAITING FOR PLAYER 2","Share your room code with a friend.","You can practise while waiting.");showRoomCode();setControlsEnabled(true);});
 socket.on("room-joined",d=>{player=2;roomCodeValue=String(d.code||"");status.textContent="JOINED ROOM: "+d.code;$("roomCodeBox").style.display="none";$ ("resetDummyBtn").style.display="none";$("resetDummyMenuBtn").style.display="none";});
 socket.on("room-error",d=>status.textContent=d.message);
 socket.on("opponent-left",()=>{status.textContent="OPPONENT LEFT THE GAME";showOverlay("OPPONENT LEFT","Your opponent disconnected.","");});
@@ -248,6 +307,7 @@ socket.on("rematch-status",d=>$("overlaySmall").textContent="Rematch votes: "+d.
 function move(n){
  const practice=player===1&&state&&state.phase==="waiting";
  if(practice){
+   if(stamina<2)return;stamina=Math.max(0,stamina-2);
    practiceX=THREE.MathUtils.clamp(practiceX+n,-7.5,0.95);
    if(fighter1){
      fighter1.model.position.x=practiceX;
@@ -272,12 +332,12 @@ function move(n){
 }
 function toggleBlock(){
  const practice=player===1&&state&&state.phase==="waiting";
- if(practice){practiceBlocking=!practiceBlocking;if(fighter1){fighter1.blocking=practiceBlocking;playAnimation(fighter1,practiceBlocking?"block":"idle");}$("blockBtn").classList.toggle("active",practiceBlocking);$("blockBtn").textContent=practiceBlocking?"BLOCK ON":"BLOCK";return;}
+ if(practice){practiceBlocking=!practiceBlocking;if(fighter1){fighter1.blocking=practiceBlocking;playAnimation(fighter1,practiceBlocking?"block":"idle");}$("blockBtn").classList.toggle("active",practiceBlocking);$("blockBtn").textContent=practiceBlocking?"BLOCK ON":"BLOCK";updateMeters();return;}
  if(!state||!player||state.phase!=="fighting")return;blocking=!blocking;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:blocking});$("blockBtn").classList.toggle("active",blocking);$("blockBtn").textContent=blocking?"BLOCK ON":"BLOCK";
 }
 function attack(kind){
  const practice=player===1&&state&&state.phase==="waiting";
- if(practice){if(!fighter1)return;const anim=kind==="punch"?"crossPunch":kind==="sword"?"sword":kind==="special"?"spellRaise":kind==="kick"?"slash":"crossPunch";playAnimation(fighter1,anim,{once:true,after:kind==="special"?()=>playAnimation(fighter1,"spell",{once:true}):undefined});practiceHitDummy(kind);cameraShake=Math.max(cameraShake,kind==="special"?.2:kind==="sword"?.15:.08);return;}
+ if(practice){if(!fighter1||fighter1.dead||practicePlayerHp<=0)return;const anim=kind==="punch"?"crossPunch":kind==="sword"?"sword":kind==="special"?"spellRaise":kind==="kick"?"slash":"crossPunch";playAnimation(fighter1,anim,{once:true,after:kind==="special"?()=>playAnimation(fighter1,"spell",{once:true}):undefined});practiceHitDummy(kind);cameraShake=Math.max(cameraShake,kind==="special"?.2:kind==="sword"?.15:.08);return;}
  if(!state||!player||state.phase!=="fighting")return;if(blocking){blocking=false;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x,block:false});$("blockBtn").classList.remove("active");$("blockBtn").textContent="BLOCK";}socket.emit("attack",{kind});
 }
 window.move=move;window.attack=attack;window.toggleBlock=toggleBlock;
