@@ -35,7 +35,7 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examp
 
 const socket=io(),$=id=>document.getElementById(id),status=$("status"),canvas=$("game");
 let player=0,state=null,mixers=[],fighter1=null,fighter2=null,blocking=false;
-let roomCodeValue="",practiceX=-3,practiceBlocking=false,practiceDummyHp=100,practiceDummyBusy=false,practiceDummyTimer=null;
+let roomCodeValue="",practiceX=-3,practiceBlocking=false,practiceDummyHp=100,practiceDummyBusy=false,practiceDummyTimer=null,practiceMoveTimer=null;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x172238);
 const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,4.8,10);camera.lookAt(0,1,0);
 let cameraShake=0;const cameraDesired=new THREE.Vector3(),cameraLook=new THREE.Vector3();
@@ -124,6 +124,7 @@ function applyStateToFighter(f,p){
 setupFighters();
 
 function resetDummyState(){
+ if(practiceMoveTimer){clearTimeout(practiceMoveTimer);practiceMoveTimer=null;}
  practiceDummyHp=100;practiceDummyBusy=false;
  if(practiceDummyTimer){clearTimeout(practiceDummyTimer);practiceDummyTimer=null;}
  if(fighter2){fighter2.model.position.set(1.4,0,0);fighter2.model.rotation.y=-Math.PI/2;fighter2.dead=false;fighter2.blocking=false;fighter2.moving=false;playAnimation(fighter2,"idle");}
@@ -246,8 +247,28 @@ socket.on("rematch-status",d=>$("overlaySmall").textContent="Rematch votes: "+d.
 
 function move(n){
  const practice=player===1&&state&&state.phase==="waiting";
- if(practice){practiceX=THREE.MathUtils.clamp(practiceX+n,-7.5,0.95);if(fighter1){fighter1.model.position.x=practiceX;fighter1.model.rotation.y=Math.PI/2;fighter1.moving=true;playAnimation(fighter1,"jog");}return;}
- if(!state||!player||state.phase!=="fighting")return;const p=player===1?state.p1:state.p2;socket.emit("move",{x:p.x+n,block:blocking});
+ if(practice){
+   practiceX=THREE.MathUtils.clamp(practiceX+n,-7.5,0.95);
+   if(fighter1){
+     fighter1.model.position.x=practiceX;
+     fighter1.model.rotation.y=Math.PI/2;
+     fighter1.moving=true;
+     playAnimation(fighter1,"jog");
+     if(practiceMoveTimer)clearTimeout(practiceMoveTimer);
+     // A tap moves one step; stop the looping jog animation automatically.
+     practiceMoveTimer=setTimeout(()=>{
+       practiceMoveTimer=null;
+       if(fighter1&&!fighter1.dead&&!fighter1.blocking&&fighter1.current==="jog"){
+         fighter1.moving=false;
+         playAnimation(fighter1,"idle");
+       }
+     },260);
+   }
+   return;
+ }
+ if(!state||!player||state.phase!=="fighting")return;
+ const p=player===1?state.p1:state.p2;
+ socket.emit("move",{x:p.x+n,block:blocking});
 }
 function toggleBlock(){
  const practice=player===1&&state&&state.phase==="waiting";
