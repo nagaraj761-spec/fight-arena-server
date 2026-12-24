@@ -25,6 +25,25 @@ body.match-active>#controls{padding:5px 6px max(5px,env(safe-area-inset-bottom))
 body.match-active .control{min-height:clamp(42px,11vh,60px);font-size:clamp(11px,1.8vw,15px)}
 body.match-active>#extraControls button{min-height:34px;font-size:11px}
 
+
+/* Solo practice also needs the immersive arena layout. Keep RESET DUMMY available. */
+body.practice-active>header,
+body.practice-active>#training,
+body.practice-active>#status,
+body.practice-active>#health{display:none!important}
+body.practice-active{height:100dvh;min-height:0}
+body.practice-active>#menu{display:flex;justify-content:center;align-items:center;padding:1px 4px;min-height:0}
+body.practice-active>#menu #createBtn,
+body.practice-active>#menu #roomCode,
+body.practice-active>#menu #joinBtn{display:none!important}
+body.practice-active>#menu #resetDummyMenuBtn{display:inline-block!important;padding:4px 12px;margin:1px;font-size:10px}
+body.practice-active>#hud{padding:5px 12px;gap:10px}
+body.practice-active>#meters{padding:3px 12px;font-size:11px}
+body.practice-active>#game{flex:1 1 0;height:0;min-height:0;width:100%;object-fit:fill}
+body.practice-active>#controls{padding:5px 6px max(5px,env(safe-area-inset-bottom))}
+body.practice-active .control{min-height:clamp(42px,11vh,60px);font-size:clamp(11px,1.8vw,15px)}
+body.practice-active>#extraControls button{min-height:34px;font-size:11px}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
@@ -337,8 +356,9 @@ function updateHud(d){
 }
 function updatePhase(d){
  const active=d.phase==="fighting";
- document.body.classList.toggle("match-active",d.phase==="fighting"||d.phase==="countdown");
  const practice=player===1&&d.phase==="waiting";
+ document.body.classList.toggle("practice-active",practice);
+ document.body.classList.toggle("match-active",!practice&&(d.phase==="fighting"||d.phase==="countdown"));
  setControlsEnabled(active||practice);
  if(d.phase==="waiting"){
    showOverlay("WAITING FOR PLAYER 2","Share your room code with a friend.",practice?"PRACTICE MODE — controls are active":"");
