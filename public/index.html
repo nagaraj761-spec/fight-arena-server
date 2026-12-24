@@ -10,6 +10,21 @@
 @media (orientation:portrait){body:after{content:"ROTATE YOUR PHONE TO LANDSCAPE";position:fixed;inset:0;z-index:9999;background:#080e1b;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;font-size:20px;letter-spacing:1px;padding:24px}}
 #training{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;padding:2px 5px;font-size:10px}#training select{padding:5px;border-radius:6px;background:#24344d;color:white;border:1px solid #52647e;font-size:10px}#meters{display:flex;gap:8px;justify-content:center;padding:2px 12px;font-size:10px} .meter{width:42%;max-width:260px;background:#26344a;border-radius:8px;overflow:hidden;height:8px}.meter>div{height:100%;width:100%;transition:width .15s}#staminaFill{background:#34d399}#powerFill{background:#fbbf24}#extraControls{display:flex;justify-content:center;gap:4px;padding:2px 5px;flex:0 0 auto}#extraControls button{font-size:10px;min-width:0;flex:1;padding:6px 2px;margin:1px;background:#475569}#extraControls button:disabled{opacity:.4}
 @media (orientation:landscape){#training{padding:0;gap:3px}#training select{padding:3px;font-size:9px}#meters{padding:1px 8px}#extraControls{padding:1px 5px}#extraControls button{padding:4px 2px;font-size:9px}}
+
+/* Immersive match view: reclaim the setup area for the 3D arena. */
+body.match-active>header,
+body.match-active>#menu,
+body.match-active>#training,
+body.match-active>#status,
+body.match-active>#health{display:none!important}
+body.match-active{height:100dvh;min-height:0}
+body.match-active>#hud{padding:5px 12px;gap:10px}
+body.match-active>#meters{padding:3px 12px;font-size:11px}
+body.match-active>#game{flex:1 1 0;height:0;min-height:0;width:100%;object-fit:fill}
+body.match-active>#controls{padding:5px 6px max(5px,env(safe-area-inset-bottom))}
+body.match-active .control{min-height:clamp(42px,11vh,60px);font-size:clamp(11px,1.8vw,15px)}
+body.match-active>#extraControls button{min-height:34px;font-size:11px}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
@@ -297,8 +312,8 @@ function updateCamera(dt=0.016){
  }else{
    const x1=fighter1?fighter1.model.position.x:-3,x2=fighter2?fighter2.model.position.x:3;
    mid=(x1+x2)*.5;gap=Math.abs(x2-x1);
-   distance=THREE.MathUtils.clamp(7.0+Math.max(0,gap-3.5)*.58,7.0,14.8);
-   height=THREE.MathUtils.clamp(3.6+Math.max(0,gap-3.5)*.14,3.6,5.65);
+   distance=THREE.MathUtils.clamp(5.9+Math.max(0,gap-3.5)*.42,5.9,10.2);
+   height=THREE.MathUtils.clamp(3.0+Math.max(0,gap-3.5)*.10,3.0,4.4);
  }
  cameraDesired.set(mid,height,distance);
  camera.position.lerp(cameraDesired,1-Math.pow(.001,dt));
@@ -322,6 +337,7 @@ function updateHud(d){
 }
 function updatePhase(d){
  const active=d.phase==="fighting";
+ document.body.classList.toggle("match-active",d.phase==="fighting"||d.phase==="countdown");
  const practice=player===1&&d.phase==="waiting";
  setControlsEnabled(active||practice);
  if(d.phase==="waiting"){
