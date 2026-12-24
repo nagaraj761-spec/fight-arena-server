@@ -149,6 +149,313 @@ body.practice-active>#overlay,body.match-active>#overlay{z-index:20}
  #movePad .padRow:first-of-type button{min-height:clamp(37px,7vh,45px)}#movePad .padRow:last-child button{min-height:25px;font-size:7px}
 }
 
+
+/* FIGHT ARENA v1.0.5 — full-screen arena and clean corner controls */
+body.practice-active,
+body.match-active{
+  width:100vw;
+  height:100dvh;
+  min-height:0;
+  overflow:hidden;
+  background:#070b12;
+}
+body.practice-active>#game,
+body.match-active>#game{
+  position:fixed;
+  inset:0;
+  display:block;
+  width:100vw;
+  height:100dvh;
+  min-height:100dvh;
+  z-index:0;
+  flex:none;
+  object-fit:fill;
+  touch-action:none;
+}
+
+/* Compact combat HUD at the top edge */
+body.practice-active>#hud,
+body.match-active>#hud{
+  position:fixed;
+  z-index:5;
+  top:max(7px,env(safe-area-inset-top));
+  left:0;
+  right:0;
+  width:100%;
+  transform:none;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);
+  align-items:start;
+  gap:clamp(7px,1.8vw,22px);
+  padding:5px clamp(12px,2.2vw,30px);
+  border:0;
+  border-radius:0;
+  background:linear-gradient(180deg,#050a12c9 0%,#050a1260 65%,transparent 100%);
+  box-shadow:none;
+  pointer-events:none;
+}
+body.practice-active .hpbox,
+body.match-active .hpbox{
+  width:100%;
+  font-size:clamp(10px,1.1vw,14px);
+  font-weight:800;
+  letter-spacing:.35px;
+  text-shadow:0 2px 6px #000;
+  text-align:left;
+}
+body.practice-active .hpbox:last-child,
+body.match-active .hpbox:last-child{text-align:right}
+body.practice-active .hpbar,
+body.match-active .hpbar{
+  height:clamp(8px,1.15vh,12px);
+  margin-top:4px;
+  background:#172235;
+  border:1px solid #ffffff35;
+  border-radius:5px;
+}
+body.practice-active .hpfill,
+body.match-active .hpfill{
+  background:linear-gradient(90deg,#10b981,#6ee7b7);
+  box-shadow:0 0 12px #10b98188;
+}
+body.practice-active>#hud #timer,
+body.match-active>#hud #timer{
+  align-self:start;
+  min-width:42px;
+  padding:4px 2px;
+  border:1px solid #f8d47777;
+  border-radius:9px;
+  background:#111827e8;
+  color:#ffdc78;
+  font-size:clamp(17px,2.2vh,24px);
+  line-height:1.1;
+  text-align:center;
+  text-shadow:0 0 12px #f59e0b88;
+  box-shadow:0 4px 16px #0007;
+}
+
+/* Stamina and power stay above the arena, beneath the health bars */
+body.practice-active>#meters,
+body.match-active>#meters{
+  position:fixed;
+  z-index:5;
+  top:clamp(43px,7.2vh,64px);
+  left:50%;
+  transform:translateX(-50%);
+  width:min(38vw,430px);
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:4px 9px;
+  border:1px solid #ffffff24;
+  border-radius:9px;
+  background:#08111dcc;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  font-size:8px;
+  letter-spacing:.5px;
+  pointer-events:none;
+}
+body.practice-active .meter,
+body.match-active .meter{
+  height:6px;
+  max-width:none;
+  flex:1;
+  background:#26354b;
+  border-radius:5px;
+}
+
+/* Controls sit at the lower left and right corners; arena centre remains clear */
+body.practice-active>#controls,
+body.match-active>#controls{
+  position:fixed;
+  z-index:7;
+  left:0;
+  right:0;
+  bottom:max(7px,env(safe-area-inset-bottom));
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding:0 clamp(10px,2vw,26px);
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:clamp(8px,2vw,22px);
+  pointer-events:none;
+}
+body.practice-active .controlPad,
+body.match-active .controlPad{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  width:auto;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  box-shadow:none;
+  pointer-events:auto;
+}
+body.practice-active #movePad,
+body.match-active #movePad{
+  width:clamp(126px,17vw,190px);
+  align-items:stretch;
+}
+body.practice-active #attackPad,
+body.match-active #attackPad{
+  width:clamp(210px,28vw,320px);
+  align-items:stretch;
+}
+body.practice-active .padLabel,
+body.match-active .padLabel{
+  margin-bottom:1px;
+  font-size:8px;
+  letter-spacing:1.7px;
+  color:#e4efff;
+  font-weight:900;
+  text-align:center;
+  text-shadow:0 2px 5px #000;
+  opacity:.9;
+}
+body.practice-active .padRow,
+body.match-active .padRow{
+  display:flex;
+  gap:6px;
+  width:100%;
+}
+body.practice-active .padRow button,
+body.match-active .padRow button{
+  flex:1;
+  min-width:0;
+  min-height:clamp(34px,6.5vh,49px);
+  padding:4px 5px;
+  margin:0;
+  border:1px solid #ffffff45;
+  border-radius:11px;
+  background:linear-gradient(180deg,#263a55ed,#101c2ded);
+  color:#f7fbff;
+  font-size:clamp(9px,1.1vw,12px);
+  font-weight:900;
+  letter-spacing:.2px;
+  text-shadow:0 1px 2px #000;
+  box-shadow:0 4px 13px #0009;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  touch-action:manipulation;
+}
+body.practice-active #movePad .padRow:first-of-type button,
+body.match-active #movePad .padRow:first-of-type button{
+  min-height:clamp(44px,8vh,60px);
+  border-radius:14px;
+  font-size:clamp(20px,2.4vw,29px);
+  background:linear-gradient(180deg,#159bdcF0,#07548bea);
+  border-color:#7dd3fc77;
+}
+body.practice-active #movePad .padRow:last-child button,
+body.match-active #movePad .padRow:last-child button{
+  min-height:clamp(28px,4.5vh,35px);
+  border-radius:8px;
+  font-size:clamp(8px,.9vw,10px);
+  color:#d9e7f8;
+  background:linear-gradient(180deg,#24364fe8,#101b2de8);
+}
+body.practice-active #attackPad .padRow:first-of-type button:nth-child(1),
+body.match-active #attackPad .padRow:first-of-type button:nth-child(1){
+  background:linear-gradient(180deg,#ed704b,#9f321f);
+}
+body.practice-active #attackPad .padRow:first-of-type button:nth-child(2),
+body.match-active #attackPad .padRow:first-of-type button:nth-child(2){
+  background:linear-gradient(180deg,#e9a23b,#94520e);
+}
+body.practice-active #attackPad .padRow:first-of-type button:nth-child(3),
+body.match-active #attackPad .padRow:first-of-type button:nth-child(3){
+  background:linear-gradient(180deg,#536985,#263a55);
+}
+body.practice-active #attackPad .padRow:last-child button:nth-child(1),
+body.practice-active #attackPad .padRow:last-child button:nth-child(2),
+body.match-active #attackPad .padRow:last-child button:nth-child(1),
+body.match-active #attackPad .padRow:last-child button:nth-child(2){
+  background:linear-gradient(180deg,#8561db,#49309a);
+}
+body.practice-active #attackPad .padRow:last-child button:nth-child(3),
+body.match-active #attackPad .padRow:last-child button:nth-child(3){
+  background:linear-gradient(180deg,#b58a3c,#6d4b12);
+}
+body.practice-active .padRow button:active,
+body.match-active .padRow button:active{
+  transform:scale(.96);
+  filter:brightness(1.2);
+}
+body.practice-active>#menu{
+  display:block!important;
+  position:static;
+  height:0;
+  min-height:0;
+  padding:0;
+  margin:0;
+  flex:0 0 0;
+  overflow:visible;
+  pointer-events:none;
+}
+body.match-active>#menu{display:none!important}
+body.practice-active>#menu #resetDummyMenuBtn{
+  display:inline-block!important;
+  position:fixed;
+  z-index:8;
+  top:max(8px,env(safe-area-inset-top));
+  right:10px;
+  padding:6px 9px;
+  margin:0;
+  border:1px solid #ffffff45;
+  border-radius:8px;
+  background:#14243be8;
+  color:#eaf4ff;
+  font-size:9px;
+  box-shadow:0 3px 12px #0008;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  pointer-events:auto;
+}
+body.practice-active>#overlay,
+body.match-active>#overlay{z-index:20}
+
+@media (orientation:landscape) and (max-height:520px){
+  body.practice-active>#hud,
+  body.match-active>#hud{top:3px;padding:3px 13px}
+  body.practice-active>#meters,
+  body.match-active>#meters{top:39px;padding:3px 8px}
+  body.practice-active>#controls,
+  body.match-active>#controls{
+    bottom:max(5px,env(safe-area-inset-bottom));
+    padding:0 9px;
+  }
+  body.practice-active .controlPad,
+  body.match-active .controlPad{gap:4px}
+  body.practice-active .padRow,
+  body.match-active .padRow{gap:4px}
+  body.practice-active .padRow button,
+  body.match-active .padRow button{
+    min-height:clamp(29px,6vh,40px);
+    padding:3px 2px;
+    font-size:9px;
+  }
+  body.practice-active #movePad,
+  body.match-active #movePad{width:clamp(112px,15vw,160px)}
+  body.practice-active #attackPad,
+  body.match-active #attackPad{width:clamp(190px,25vw,270px)}
+  body.practice-active #movePad .padRow:first-of-type button,
+  body.match-active #movePad .padRow:first-of-type button{
+    min-height:clamp(37px,7vh,46px);
+  }
+  body.practice-active #movePad .padRow:last-child button,
+  body.match-active #movePad .padRow:last-child button{
+    min-height:25px;
+    font-size:7px;
+  }
+}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
@@ -184,11 +491,20 @@ let player=0,state=null,mixers=[],fighter1=null,fighter2=null,blocking=false;
 let roomCodeValue="",practiceX=-3,practiceBlocking=false,practiceDummyHp=100,practiceDummyBusy=false,practiceDummyTimer=null,practiceMoveTimer=null;
 let practicePlayerHp=100,stamina=100,power=0,aiLastAction=0,aiNextThink=0,aiGuardUntil=0,aiBusyUntil=0,aiModeStarted=0,comboCount=0,trainingScore=0,trainingHits=0,trainingDodges=0,trainingMode="free",aiDifficulty="normal",aiStyle="balanced",playerActionUntil=0,aiStrafe=1;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x172238);
-const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,4.8,10);camera.lookAt(0,1,0);
+const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,4.8,10);camera.lookAt(0,1,0);
 let cameraShake=0;const cameraDesired=new THREE.Vector3(),cameraLook=new THREE.Vector3();
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
-window.addEventListener("resize",resize);resize();
+window.addEventListener("resize",resize);
+window.addEventListener("orientationchange",()=>setTimeout(resize,180));
+if("ResizeObserver" in window){
+ const arenaResizeObserver=new ResizeObserver(()=>resize());
+ arenaResizeObserver.observe(canvas);
+}
+if(window.visualViewport){
+ window.visualViewport.addEventListener("resize",()=>requestAnimationFrame(resize));
+}
+requestAnimationFrame(resize);
 scene.add(new THREE.HemisphereLight(0xffffff,0x334455,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(4,10,5);scene.add(light);
 // Ancient Temple Arena — procedural low-poly environment (no extra model downloads).
 scene.background=new THREE.Color(0x111827);
@@ -323,7 +639,7 @@ async function setupFighters(){
    // Preload Jog only. Combat animations load on first use to reduce initial mobile download/memory.
    loadClip("jog").catch(e=>console.warn("Jog preload failed",e));
    if(state){applyStateToFighter(fighter1,state.p1);applyStateToFighter(fighter2,state.p2);}
-   status.textContent="FIGHTERS READY — v0.9 TRAINING AI";updateMeters();
+   status.textContent="FIGHTERS READY — v1.0.5 ARENA UI";updateMeters();
  }catch(e){console.error(e);status.textContent="3D MODEL LOAD ERROR: "+e.message;}
 }
 function applyStateToFighter(f,p){
