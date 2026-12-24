@@ -44,6 +44,111 @@ body.practice-active>#controls{padding:5px 6px max(5px,env(safe-area-inset-botto
 body.practice-active .control{min-height:clamp(42px,11vh,60px);font-size:clamp(11px,1.8vw,15px)}
 body.practice-active>#extraControls button{min-height:34px;font-size:11px}
 
+
+/* v1.0.3: cinematic arena HUD and split-side fighting controls */
+body.practice-active,body.match-active{background:#080d18}
+body.practice-active>#game,body.match-active>#game{
+ position:fixed;inset:0;width:100vw;height:100dvh;min-height:100dvh;z-index:0;
+ flex:none;object-fit:fill;
+}
+body.practice-active>#hud,body.match-active>#hud{
+ position:fixed;z-index:5;top:max(7px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ width:min(76vw,900px);padding:7px 14px;gap:14px;border:1px solid #ffffff30;border-radius:15px;
+ background:linear-gradient(180deg,#101b2bdc,#101827a8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ box-shadow:0 8px 28px #0008;pointer-events:none;
+}
+body.practice-active .hpbox,body.match-active .hpbox{font-size:clamp(10px,1.15vw,14px);font-weight:700;text-shadow:0 2px 5px #000}
+body.practice-active .hpbar,body.match-active .hpbar{height:clamp(7px,1.2vh,11px);background:#101827}
+body.practice-active>#meters,body.match-active>#meters{
+ position:fixed;z-index:5;top:clamp(48px,8vh,72px);left:50%;transform:translateX(-50%);
+ width:min(55vw,620px);padding:5px 12px;align-items:center;border:1px solid #ffffff24;border-radius:12px;
+ background:#101827a8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none;
+}
+body.practice-active .meter,body.match-active .meter{height:9px;max-width:none;flex:1}
+body.practice-active>#menu{display:block!important;position:static;height:0;min-height:0;padding:0;margin:0;flex:0 0 0;overflow:visible;pointer-events:none}
+body.match-active>#menu{display:none!important}
+body.practice-active>#menu #resetDummyMenuBtn{
+ display:inline-block!important;position:fixed;z-index:8;top:max(8px,env(safe-area-inset-top));right:10px;
+ padding:7px 11px;margin:0;border:1px solid #ffffff45;border-radius:10px;background:#0ea5e9dd;
+ backdrop-filter:blur(10px);font-size:10px;box-shadow:0 4px 16px #0007;pointer-events:auto;
+}
+body.practice-active>#controls,body.match-active>#controls{
+ position:fixed;z-index:6;left:0;right:0;bottom:max(7px,env(safe-area-inset-bottom));
+ width:100%;max-width:none;margin:0;padding:0 10px;display:flex;align-items:flex-end;justify-content:space-between;
+ gap:10px;pointer-events:none;
+}
+.controlPad{
+ display:flex;flex-direction:column;gap:5px;width:min(43vw,430px);padding:7px;
+ border:1px solid #ffffff38;border-radius:16px;background:linear-gradient(180deg,#142238c9,#08111fd9);
+ backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);box-shadow:0 8px 25px #0009;
+ pointer-events:auto;
+}
+.padLabel{font-size:9px;letter-spacing:1.6px;color:#c8d8f2;font-weight:800;text-align:center;text-shadow:0 1px 4px #000}
+.padRow{display:flex;gap:5px;width:100%}
+.padRow button{flex:1;min-width:0;margin:0;min-height:clamp(34px,7.5vh,52px);padding:5px 3px;border-radius:10px;
+ font-size:clamp(9px,1.35vw,13px);font-weight:800;box-shadow:0 3px 0 #0005;touch-action:manipulation}
+.padRow .moveControl{font-size:clamp(18px,2.5vw,26px);background:linear-gradient(145deg,#0ea5e9,#0369a1)}
+.padRow button:active{transform:translateY(2px);filter:brightness(1.2)}
+body.practice-active>#controls .control,body.match-active>#controls .control{min-height:clamp(34px,7.5vh,52px)}
+body.practice-active>#overlay,body.match-active>#overlay{z-index:20}
+@media (orientation:landscape) and (max-height:520px){
+ body.practice-active>#hud,body.match-active>#hud{top:4px;padding:4px 10px}
+ body.practice-active>#meters,body.match-active>#meters{top:43px;padding:3px 9px}
+ .controlPad{padding:5px;gap:4px}
+ .padRow button{min-height:clamp(30px,7vh,42px);padding:3px 2px}
+ .padLabel{font-size:8px}
+}
+
+
+/* v1.0.4 — pro fighting-game HUD: minimal glass HUD, floating combat clusters */
+body.practice-active,body.match-active{background:#070b12}
+body.practice-active>#game,body.match-active>#game{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100dvh;z-index:0;flex:none;object-fit:fill}
+/* Top combat HUD: health bars at the edges, timer centred. */
+body.practice-active>#hud,body.match-active>#hud{
+ position:fixed;z-index:5;top:max(8px,env(safe-area-inset-top));left:0;right:0;transform:none;width:100%;
+ display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:start;gap:clamp(7px,2vw,24px);
+ padding:5px clamp(12px,2.2vw,30px);border:0;border-radius:0;background:linear-gradient(180deg,#050a12b8,transparent);
+ box-shadow:none;pointer-events:none
+}
+body.practice-active .hpbox,body.match-active .hpbox{width:100%;font-size:clamp(10px,1.1vw,14px);font-weight:800;letter-spacing:.5px;text-shadow:0 2px 6px #000;text-align:left}
+body.practice-active .hpbox:last-child,body.match-active .hpbox:last-child{text-align:right}
+body.practice-active .hpbar,body.match-active .hpbar{height:clamp(8px,1.15vh,12px);margin-top:4px;background:#172235;border:1px solid #ffffff30;border-radius:3px;overflow:hidden}
+body.practice-active .hpfill,body.match-active .hpfill{background:linear-gradient(90deg,#10b981,#6ee7b7);box-shadow:0 0 12px #10b98188}
+body.practice-active>#hud #timer,body.match-active>#hud #timer{align-self:start;min-width:42px;padding:4px 2px;border:1px solid #f8d47777;border-radius:9px;background:#111827dc;color:#ffdc78;font-size:clamp(17px,2.2vh,24px);line-height:1.1;text-shadow:0 0 12px #f59e0b88;box-shadow:0 4px 16px #0007}
+/* Small stamina / power strip below the timer, never across the arena. */
+body.practice-active>#meters,body.match-active>#meters{position:fixed;z-index:5;top:clamp(43px,7.2vh,64px);left:50%;transform:translateX(-50%);width:min(36vw,420px);display:flex;align-items:center;gap:7px;padding:4px 9px;border:1px solid #ffffff20;border-radius:8px;background:#08111dcc;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);font-size:8px;letter-spacing:.6px;pointer-events:none}
+body.practice-active .meter,body.match-active .meter{height:5px;max-width:none;flex:1;background:#26354b;border-radius:4px}
+/* Keep reset as a small utility chip, not a large menu. */
+body.practice-active>#menu{display:block!important;position:static;height:0;min-height:0;padding:0;margin:0;flex:0 0 0;overflow:visible;pointer-events:none}
+body.match-active>#menu{display:none!important}
+body.practice-active>#menu #resetDummyMenuBtn{display:inline-block!important;position:fixed;z-index:8;top:max(9px,env(safe-area-inset-top));right:12px;padding:5px 9px;margin:0;border:1px solid #ffffff3d;border-radius:7px;background:#14243be8;color:#dcecff;font-size:9px;letter-spacing:.3px;box-shadow:0 3px 12px #0008;pointer-events:auto}
+/* Controls float at the lower corners; centre of the arena stays unobstructed. */
+body.practice-active>#controls,body.match-active>#controls{position:fixed;z-index:6;left:0;right:0;bottom:max(9px,env(safe-area-inset-bottom));width:100%;max-width:none;margin:0;padding:0 clamp(10px,2vw,26px);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+.controlPad{display:flex;flex-direction:column;gap:6px;width:auto;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;box-shadow:none;pointer-events:auto}
+#movePad{width:clamp(124px,17vw,190px);align-items:flex-start}
+#attackPad{width:clamp(204px,27vw,310px);align-items:stretch}
+.padLabel{font-size:8px;letter-spacing:1.8px;color:#d7e3f4;font-weight:900;text-align:center;text-shadow:0 2px 5px #000;opacity:.85;margin-bottom:1px}
+.padRow{display:flex;gap:6px;width:100%;justify-content:center}
+.padRow button{flex:1;min-width:0;min-height:clamp(32px,6.4vh,46px);padding:4px 5px;margin:0;border:1px solid #ffffff35;border-radius:10px;background:linear-gradient(180deg,#263a55ed,#101c2ded);color:#f7fbff;font-size:clamp(9px,1.1vw,12px);font-weight:900;letter-spacing:.25px;text-shadow:0 1px 2px #000;box-shadow:0 4px 12px #0008;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:manipulation}
+#movePad .padRow:first-of-type button{min-height:clamp(43px,8vh,58px);border-radius:13px;font-size:clamp(19px,2.1vw,27px);background:linear-gradient(180deg,#1d8bd1ed,#07548bea);border-color:#7dd3fc66}
+#movePad .padRow:last-child button{min-height:clamp(27px,4.5vh,34px);border-radius:7px;font-size:8px;color:#cbd9eb;background:#111d2ddf}
+#attackPad .padRow:first-of-type button:nth-child(1){background:linear-gradient(180deg,#e76b45,#9f321f);border-color:#ffb49a66}
+#attackPad .padRow:first-of-type button:nth-child(2){background:linear-gradient(180deg,#e9a23b,#94520e);border-color:#ffdc9a66}
+#attackPad .padRow:first-of-type button:nth-child(3){background:linear-gradient(180deg,#536985,#263a55);border-color:#b5c9e566}
+#attackPad .padRow:last-child button:nth-child(1),#attackPad .padRow:last-child button:nth-child(2){background:linear-gradient(180deg,#8561db,#49309a);border-color:#d5c2ff66}
+#attackPad .padRow:last-child button:nth-child(3){background:linear-gradient(180deg,#b58a3c,#6d4b12);border-color:#ffe0a066}
+.padRow button:active{transform:scale(.96);filter:brightness(1.25)}
+body.practice-active>#controls .control,body.match-active>#controls .control{min-height:inherit}
+body.practice-active>#overlay,body.match-active>#overlay{z-index:20}
+@media (orientation:landscape) and (max-height:520px){
+ body.practice-active>#hud,body.match-active>#hud{top:3px;padding:3px 14px}
+ body.practice-active>#meters,body.match-active>#meters{top:39px;padding:3px 8px}
+ body.practice-active>#controls,body.match-active>#controls{bottom:max(5px,env(safe-area-inset-bottom));padding:0 9px}
+ #movePad{width:clamp(112px,15vw,160px)}#attackPad{width:clamp(190px,25vw,270px)}
+ .controlPad{gap:4px}.padRow{gap:4px}.padRow button{min-height:clamp(29px,6vh,38px);font-size:9px}
+ #movePad .padRow:first-of-type button{min-height:clamp(37px,7vh,45px)}#movePad .padRow:last-child button{min-height:25px;font-size:7px}
+}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
@@ -55,15 +160,18 @@ body.practice-active>#extraControls button{min-height:34px;font-size:11px}
 <div id="hud"><div class="hpbox">PLAYER 1 <span id="hp1Text">100</span> HP<div class="hpbar"><div id="hp1Bar" class="hpfill"></div></div></div><div id="timer">99</div><div class="hpbox">PLAYER 2 <span id="hp2Text">100</span> HP<div class="hpbar"><div id="hp2Bar" class="hpfill"></div></div></div></div>
 <div id="health">Waiting for players</div><div id="meters"><span>STAMINA</span><div class="meter"><div id="staminaFill"></div></div><span>POWER</span><div class="meter"><div id="powerFill"></div></div></div><canvas id="game"></canvas>
 <div id="controls">
-<button id="leftBtn" class="control" onclick="move(-0.5)">◀ MOVE</button>
-<button id="punchBtn" class="control attackControl" onclick="attack('punch')">PUNCH</button>
-<button id="kickBtn" class="control attackControl" onclick="attack('kick')">KICK</button>
-<button id="swordBtn" class="control swordControl" onclick="attack('sword')">SWORD</button>
-<button id="specialBtn" class="control swordControl" onclick="attack('special')">SPECIAL</button>
-<button id="blockBtn" class="control blockControl" onclick="toggleBlock()">BLOCK</button>
-<button id="rightBtn" class="control" onclick="move(0.5)">MOVE ▶</button>
+<div id="movePad" class="controlPad">
+<div class="padLabel">MOVE</div>
+<div class="padRow"><button id="leftBtn" class="control moveControl" onclick="move(-0.5)" aria-label="Move left">◀</button><button id="rightBtn" class="control moveControl" onclick="move(0.5)" aria-label="Move right">▶</button></div>
+<div class="padRow"><button onclick="specialMove('dash')">DASH</button><button onclick="specialMove('dodge')">DODGE</button><button onclick="specialMove('roll')">ROLL</button></div>
 </div>
-<div id="extraControls"><button onclick="specialMove('dash')">DASH</button><button onclick="specialMove('dodge')">DODGE</button><button onclick="specialMove('roll')">ROLL</button><button onclick="specialMove('critical')">CRITICAL</button></div>
+<div id="attackPad" class="controlPad">
+<div class="padLabel">ATTACK</div>
+<div class="padRow"><button id="punchBtn" class="control attackControl" onclick="attack('punch')">PUNCH</button><button id="kickBtn" class="control attackControl" onclick="attack('kick')">KICK</button><button id="blockBtn" class="control blockControl" onclick="toggleBlock()">BLOCK</button></div>
+<div class="padRow"><button id="swordBtn" class="control swordControl" onclick="attack('sword')">SWORD</button><button id="specialBtn" class="control swordControl" onclick="attack('special')">SPECIAL</button><button onclick="specialMove('critical')">CRITICAL</button></div>
+</div>
+</div>
+<div id="extraControls" style="display:none"></div>
 <div id="overlay"><div id="panel"><div id="overlayTitle">FIGHT ARENA</div><div id="overlayText">Waiting for opponent</div><div id="roomCodeBox" style="display:none;margin:10px 0;padding:10px;background:#0d1728;border:1px solid #00cfff;border-radius:10px"><div class="small">YOUR ROOM CODE</div><div id="roomCodeDisplay" style="font-size:26px;font-weight:bold;letter-spacing:4px;color:#fff;margin:7px 0">----</div><button id="copyRoomBtn" onclick="copyRoomCode()">COPY ROOM CODE</button></div><button id="resetDummyBtn" onclick="resetDummy()" style="display:none;background:#0ea5e9">RESET DUMMY</button><button id="closeOverlayBtn" onclick="hideOverlay()" style="display:none;background:#52647e">CONTINUE PRACTICE</button><button id="rematchBtn" onclick="requestRematch()" style="display:none">REMATCH</button><div class="small" id="overlaySmall"></div></div></div>
 <script src="/socket.io/socket.io.js"></script>
 <script type="module">
@@ -326,13 +434,13 @@ function updateCamera(dt=0.016){
    const x1=fighter1?fighter1.model.position.x:practiceX;
    const x2=fighter2?fighter2.model.position.x:1.4;
    mid=(x1+x2)*.5;gap=Math.abs(x2-x1);
-   distance=THREE.MathUtils.clamp(6.2+Math.max(0,gap-2.4)*.42,6.2,9.0);
-   height=3.15;
+   distance=THREE.MathUtils.clamp(5.35+Math.max(0,gap-2.4)*.32,5.35,7.6);
+   height=2.85;
  }else{
    const x1=fighter1?fighter1.model.position.x:-3,x2=fighter2?fighter2.model.position.x:3;
    mid=(x1+x2)*.5;gap=Math.abs(x2-x1);
-   distance=THREE.MathUtils.clamp(5.9+Math.max(0,gap-3.5)*.42,5.9,10.2);
-   height=THREE.MathUtils.clamp(3.0+Math.max(0,gap-3.5)*.10,3.0,4.4);
+   distance=THREE.MathUtils.clamp(5.35+Math.max(0,gap-3.5)*.34,5.35,8.6);
+   height=THREE.MathUtils.clamp(2.8+Math.max(0,gap-3.5)*.08,2.8,4.0);
  }
  cameraDesired.set(mid,height,distance);
  camera.position.lerp(cameraDesired,1-Math.pow(.001,dt));
